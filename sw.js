@@ -6,7 +6,7 @@
  * for same-origin, so a stale version means users keep the old shell.
  */
 
-const CACHE_VERSION = 'non-2026-11-06-v4.60';
+const CACHE_VERSION = 'non-2026-11-29-v4.61';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -16,6 +16,7 @@ const CODE = new Set([
   '/styles.css', '/app.js', '/boot.js', '/desk.js', '/common.js', '/discover.js', '/sky.js', '/ground.js',
   '/entrance.css',                    // the door's own type and colour — it is not in styles.css
   '/vendor-three-0.160.0.js',         // pinned by name, but still the app's own code
+  '/vendor-qrcode-1.4.4.js',          // the contact card's QR; self-hosted, see index.html
   '/starcat.js',                      // 5,021 real stars, fetched on the first look up
   '/citymass.js',                     // the city massing — the buildings under the plate
   '/city-model.js',                   // and the module that draws them
@@ -109,6 +110,7 @@ const SHELL = [
   '/cv.pdf',
   '/art-manifest.json',
   '/vendor-three-0.160.0.js',      // pinned by name, but still the app's own code
+  '/vendor-qrcode-1.4.4.js',
   '/portraits/01-speaker.jpg',
   '/portraits/02-depa.jpg',
   '/portraits/03-asean.jpg',
@@ -133,20 +135,7 @@ const SHELL = [
 // visitor who may never open the mixtape. Tracks are cache-first at
 // runtime instead, so each one is kept after its first play.
 
-const CDN = [
-  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
-];
-
-const PRECACHE = [...SHELL, ...CDN];
-
-const CDN_HOSTS = new Set([
-  'unpkg.com',
-  'cdn.jsdelivr.net',
-  'fonts.googleapis.com',
-  'fonts.gstatic.com',
-  'images.metmuseum.org',
-  'www.artic.edu',
-]);
+const PRECACHE = SHELL;
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -224,11 +213,13 @@ self.addEventListener('fetch', (event) => {
       if (isCode) {
         try {
           const fresh = await fetch(req);
-          if (fresh && fresh.ok) {
+          if (fresh.status === 200) {
             const cache = await caches.open(CACHE_VERSION);
-            if (fresh.status === 200) cache.put(req, fresh.clone()).catch(() => {});
-            return fresh;
+            cache.put(req, fresh.clone()).catch(() => {});
           }
+          // The server answered, so its answer stands: a 404 is the 404 page,
+          // not the homepage shell. Only a dead network falls back to cache.
+          if (fresh.status < 500) return fresh;
         } catch (e) { /* offline — fall through to cache */ }
         const cachedCode = await caches.match(req);
         if (cachedCode) return cachedCode;
@@ -261,19 +252,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (CDN_HOSTS.has(url.hostname)) {
-    event.respondWith((async () => {
-      const cached = await caches.match(req);
-      if (cached) return cached;
-      try {
-        const fresh = await fetch(req, { mode: req.mode === 'navigate' ? 'navigate' : 'no-cors' });
-        const cache = await caches.open(RUNTIME_CACHE);
-        cache.put(req, fresh.clone());
-        return fresh;
-      } catch (e) {
-        return cached || Response.error();
-      }
-    })());
-    return;
-  }
+  // Every other origin (Google Fonts, the analytics beacon, open data APIs)
+  // is left to the browser. The worker's own fetch() obeys the CSP served
+  // with sw.js, whose connect-src does not name the font hosts, so a CDN
+  // branch here could only fail: since it was added, every returning
+  // visitor lost the webfonts. The browser's HTTP cache keeps them instead.
 });

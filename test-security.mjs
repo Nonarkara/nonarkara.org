@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const app = read('./app.js');
@@ -78,5 +78,17 @@ for (const internal of ['/tasks/', '/design/', '/scripts/', '/AGENTS.md', '/CLAU
 }
 assert(!/searchParams\.get\("key"\) !==/.test(worker),
   'shared secrets must go through keyOk (constant-time, header-capable), not a bare !== on the query');
+
+// Pages answers an unknown path with the homepage and a 200 unless a
+// 404.html exists. A missing module then parses HTML as JavaScript, and
+// robots.txt, favicon.ico and every typo look like real pages.
+for (const f of ['./404.html', './robots.txt']) {
+  assert(existsSync(new URL(f, import.meta.url)), `${f.slice(2)} must exist, or every unknown path is a 200 homepage`);
+}
+// The page runs no third-party code but Cloudflare's beacon: a CDN that is
+// blocked (China, office filters) took the contact card down with it.
+const thirdParty = [...read('./index.html').matchAll(/<script[^>]+src="(https?:[^"]+)"/g)].map((m) => m[1])
+  .filter((u) => !u.startsWith('https://static.cloudflareinsights.com/'));
+assert.deepEqual(thirdParty, [], `index.html loads third-party scripts: ${thirdParty.join(', ')}`);
 
 console.log('security: CSP hashes · SRI · privacy · capture boundary · pinned CI · honest deploy verification');

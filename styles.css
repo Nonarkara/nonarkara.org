@@ -3829,8 +3829,23 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       body[data-view="room"] .menu-btn {
         right: auto; left: calc(14px + var(--sal));
       }
+      /* PLAN and IOC share one row above MENU. Both are .view-toggle, so
+         the phone rule's bottom:80px used to pull IOC down onto PLAN and
+         hide it. Fixed width, fixed offsets: neither moves with its label. */
       body[data-view="room"] .view-toggle {
         right: auto; left: calc(14px + var(--sal));
+        width: 72px; min-width: 0; padding: 0;
+      }
+      body[data-view="room"] .ioc-toggle {
+        left: calc(94px + var(--sal));
+        bottom: calc(80px + var(--sab));
+      }
+      /* The links take the column right of MENU (14 + 56px wide, then a
+         14px gutter) and wrap inside it. Three earlier fixes shrank a gap
+         by a few pixels; each held at one width and failed at the next. */
+      body[data-view="room"] .overlay .meta {
+        left: calc(84px + var(--sal)); right: calc(20px + var(--sar));
+        flex-wrap: wrap; justify-content: flex-end; row-gap: 4px;
       }
       body[data-view="room"] #discover-chip {
         left: calc(14px + var(--sal)); right: auto;

@@ -48,3 +48,18 @@
 - **What went wrong:** extending the floor-patch protocol to `heightAt(x, z, curY)` let a helical stair answer for the lap the walker is on. It passed its module test perfectly and stalled after exactly one turn in the live scene: the per-building origin-offset wrapper was `(x, z) => f.heightAt(x - o.x, z - o.z)` — the third argument never arrived, so the helix always answered for lap 0.
 - **Correct behaviour:** when widening a callback protocol, grep every wrapper/adapter for the old arity and forward the new parameter. Module tests call the patch directly and therefore cannot see a lossy wrapper — the check has to run in the assembled scene.
 - **How to recognise:** behaviour that is correct in isolation and wrong in situ; any `(a, b) => f(a', b')` forwarding layer near a protocol you just extended.
+
+## 2026-11-30 · A service worker's fetch() obeys the CSP served with sw.js
+- **What went wrong:** the worker intercepted Google Fonts and jsDelivr and re-fetched them with `mode: 'no-cors'`. The sw.js CSP's `connect-src` did not name those hosts, so every such fetch failed; and a forced no-cors reply to a CORS request (font files, a script with `integrity`) is refused anyway. First visits (no worker yet) were perfect; every returning visitor lost all webfonts and the contact card's QR. Green suites, green spatial gate, for months.
+- **Correct behaviour:** a worker only intercepts hosts its own `connect-src` allows, and never overrides a request's mode. Everything else is left to the browser. `test-sw.mjs` now checks every `url.hostname === '…'` the worker names against `connect-src`.
+- **How to recognise:** a defect that only appears on the second load. Probe first visit AND two reloads in a real browser over HTTPS (the page skips the worker on localhost, so a local run cannot see it — deploy to a Pages preview branch).
+
+## 2026-11-30 · A network-first worker that falls back on !ok turns every 404 into the homepage
+- **What went wrong:** with no 404.html, Pages served the homepage with 200 for any unknown path (robots.txt, a missing .js). After adding 404.html, the worker still returned the cached shell because it treated `!fresh.ok` like being offline.
+- **Correct behaviour:** if the server answered (< 500), its answer stands; only a thrown fetch falls back to cache.
+- **How to recognise:** `curl` shows 404 but a returning browser shows the homepage.
+
+## 2026-11-30 · Two buttons sharing a class share every later override
+- **What went wrong:** IOC is `.view-toggle.ioc-toggle`; the phone rule `.view-toggle { bottom: 80px }` came later in the cascade than `.ioc-toggle { bottom: 134px }` and dropped IOC exactly on top of PLAN. PLAN was unreachable on phones. Three earlier fixes to the links beside MENU each shrank a gap by pixels and failed at the next width.
+- **Correct behaviour:** place siblings on explicit, fixed offsets in the layout block that owns them; give a text row a column bounded by its neighbour's edge, not a tuned gap. Check with a pairwise control-overlap probe at 360, 390 and 1440, not one width.
+- **How to recognise:** two interactive elements with identical rects; a fix whose commit message says "N px still let it cross".

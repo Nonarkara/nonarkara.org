@@ -170,9 +170,12 @@
 
   <link rel="stylesheet" href="styles.css"/>
 
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"
-          integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz"
-          crossorigin="anonymous"></script>
+  <!-- Served from here, not jsDelivr: the contact card is the one thing a
+       visitor takes away, and a CDN that is blocked (China, office filters)
+       or answered opaquely by the service worker left it a broken image.
+       Byte-identical to jsDelivr's qrcode-generator@1.4.4, same SRI. -->
+  <script src="vendor-qrcode-1.4.4.js"
+          integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz"></script>
   <link rel="modulepreload" href="./vendor-three-0.160.0.js"/>
   <!-- The first module, and the desk's words and data, are fetched with
        the page, not after it: a module's imports are only discovered once

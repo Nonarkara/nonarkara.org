@@ -554,7 +554,11 @@ const HAS_ROOM = (() => {
 // 4.60 (2026-11-06) the city and map share one Web Mercator plane;
 //                  height provenance is visible and the city payload is
 //                  truly deferred until the visitor looks down.
-const NON_VERSION = '4.60';
+// 4.61 (2026-11-29) the audit: returning visitors had lost every webfont
+//                  and the contact card's QR (the worker answered CORS
+//                  requests opaquely); the QR library is served from here;
+//                  unknown paths are a real 404, not the homepage.
+const NON_VERSION = '4.61';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by

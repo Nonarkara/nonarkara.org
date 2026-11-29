@@ -109,4 +109,23 @@ for (const lazy of ['/citymass.js', '/city-model.js']) {
     'the page must register the worker with a version, or a stale worker outlives the release');
 }
 
+// ── The worker only fetches what its own CSP lets it fetch ────────
+{
+  // A worker's fetch() obeys the CSP served with sw.js. It once
+  // intercepted Google Fonts and jsDelivr, which connect-src does not
+  // name, and re-fetched them as no-cors: every returning visitor lost
+  // the webfonts and the contact card's QR while a first visit looked
+  // perfect. Every host it intercepts must be in connect-src, and it
+  // must never override a request's mode.
+  const headers = readFileSync(new URL('./_headers', import.meta.url), 'utf8');
+  const connect = (headers.match(/connect-src ([^;]*);/) || [])[1] || '';
+  const hosts = [...sw.matchAll(/url\.hostname\s*===\s*'([^']+)'/g)].map((m) => m[1]);
+  for (const h of hosts) assert(connect.split(' ').includes(`https://${h}`),
+    `the worker intercepts ${h}, which its connect-src blocks: every such request would fail`);
+  assert(!/hostname\)|\.has\(url\.hostname/.test(sw),
+    'the worker must name each host it intercepts, so the CSP check above can see it');
+  assert(!/fetch\(req,\s*\{[^}]*mode:/.test(sw),
+    'the worker must not override a request\'s mode: an opaque reply to a CORS request is a network error');
+}
+
 console.log(`service worker: ${CODE.size} code paths · ${SHELL.length} shell paths · version in step`);
