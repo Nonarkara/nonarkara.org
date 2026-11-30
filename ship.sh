@@ -18,6 +18,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 PROJECT="nonarkara-org"
 DOMAIN="https://nonarkara.org"
+CANONICAL="https://${PROJECT}.pages.dev"
 
 say() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 die() { printf '\n\033[31m%s\033[0m\n' "$1" >&2; exit 1; }
@@ -69,6 +70,36 @@ say "deploy"
 npx wrangler pages deploy dist --project-name="$PROJECT" --branch=main || die "deploy failed"
 
 say "verify"
+# Prove the Pages alias has the staged bytes before touching the custom
+# domain. A new version.json does not establish that its assets converged.
+verify_bytes() {
+  local host="$1" asset want got i streak=0 matches
+  for i in $(seq 1 12); do
+    matches=true
+    for asset in app.js sw.js styles.css; do
+      want=$(shasum -a 256 "dist/${asset}" | awk '{print $1}')
+      if ! got=$(curl -fsS --max-time 10 "${host}/${asset}?probe=${BUILD_SHA}-${RANDOM}-${i}" |
+        shasum -a 256 | awk '{print $1}') || [ "$got" != "$want" ]; then
+        matches=false
+        break
+      fi
+    done
+    if [ "$matches" = true ]; then
+      streak=$((streak + 1))
+      if [ "$streak" -eq 3 ]; then
+        echo "  ${host}: app.js, sw.js and styles.css match staging (3/3)"
+        return 0
+      fi
+    else
+      streak=0
+      sleep 5
+    fi
+  done
+  return 1
+}
+verify_bytes "$CANONICAL" || die "deployed, but canonical Pages assets did not converge"
+verify_bytes "$DOMAIN" || die "deployed, but custom-domain assets did not converge"
+
 # Cloudflare needs a moment to make the new deployment the live one, so
 # poll rather than sleeping once and hoping.
 for i in $(seq 1 12); do

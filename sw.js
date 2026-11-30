@@ -3,10 +3,10 @@
  *
  * Bump CACHE_VERSION in the same commit as any change to index.html,
  * styles.css, app.js or mixedtape.html. The fetch handler is cache-first
- * for same-origin, so a stale version means users keep the old shell.
+ * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-11-29-v4.61';
+const CACHE_VERSION = 'non-2026-11-30-v4.62';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -142,9 +142,12 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_VERSION);
     await Promise.all(PRECACHE.map(async (url) => {
       try {
-        const req = new Request(url, { mode: url.startsWith('http') ? 'no-cors' : 'same-origin' });
+        const req = new Request(url, {
+          mode: 'same-origin',
+          cache: CODE.has(url) ? 'no-cache' : 'default',
+        });
         const res = await fetch(req);
-        if (res && (res.ok || res.type === 'opaque')) {
+        if (res?.ok) {
           await cache.put(url, res.clone());
         }
       } catch (e) {}
@@ -212,7 +215,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       if (isCode) {
         try {
-          const fresh = await fetch(req);
+          // A fetch with the default cache mode can still return four-hour-old
+          // bytes from the browser's HTTP cache, even before Cache Storage.
+          const fresh = await fetch(req, { cache: 'no-cache' });
           if (fresh.status === 200) {
             const cache = await caches.open(CACHE_VERSION);
             cache.put(req, fresh.clone()).catch(() => {});
@@ -227,7 +232,7 @@ self.addEventListener('fetch', (event) => {
           const shell = await caches.match('/');
           if (shell) return shell;
         }
-        return fetch(req);
+        return fetch(req, { cache: 'no-cache' });
       }
 
       const cached = await caches.match(req);

@@ -558,7 +558,8 @@ const HAS_ROOM = (() => {
 //                  and the contact card's QR (the worker answered CORS
 //                  requests opaquely); the QR library is served from here;
 //                  unknown paths are a real 404, not the homepage.
-const NON_VERSION = '4.61';
+// 4.62 (2026-11-30) network-first app code also revalidates in the HTTP cache.
+const NON_VERSION = '4.62';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by

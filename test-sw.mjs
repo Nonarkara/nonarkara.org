@@ -19,6 +19,7 @@ import assert from 'node:assert';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // A leading slash in a file: URL means the FILESYSTEM ROOT, not this
@@ -128,4 +129,58 @@ for (const lazy of ['/citymass.js', '/city-model.js']) {
     'the worker must not override a request\'s mode: an opaque reply to a CORS request is a network error');
 }
 
-console.log(`service worker: ${CODE.size} code paths · ${SHELL.length} shell paths · version in step`);
+// Exercise the actual event handlers. Model a browser with a still-fresh
+// four-hour HTTP cache entry and a separate offline Cache Storage copy.
+{
+  const origin = 'https://site.example';
+  const handlers = new Map();
+  const storage = new Map();
+  let network = 'online';
+  runInNewContext(sw, {
+    self: { location: { origin }, addEventListener: (name, fn) => handlers.set(name, fn),
+      skipWaiting() {} },
+    URL,
+    Request: class {
+      constructor(url, options) { Object.assign(this, { url }, options); }
+    },
+    Response,
+    caches: {
+      open: async () => ({ put: async (key, value) => storage.set(key.url || key, value) }),
+      match: async (key) => storage.get(key.url || key)?.clone(),
+    },
+    fetch: async (req, options) => {
+      if (network === 'offline') throw new Error('network unavailable');
+      if (req.url.endsWith('/missing')) return new Response('not found', { status: 404 });
+      const path = req.url.startsWith('/') ? req.url : new URL(req.url).pathname;
+      const revalidated = (options?.cache ?? req.cache) === 'no-cache';
+      return new Response(CODE.has(path) && !revalidated ? 'stale HTTP bytes' : 'current bytes');
+    },
+  });
+  let install;
+  handlers.get('install')({ waitUntil: (promise) => { install = promise; } });
+  await install;
+  assert.equal(await storage.get('/app.js').text(), 'current bytes', 'install cached stale app code');
+
+  const request = (url, destination = 'script') => {
+    let response;
+    handlers.get('fetch')({
+      request: { url, method: 'GET', destination, mode: destination === 'document' ? 'navigate' : 'cors',
+        headers: new Headers() },
+      respondWith: (promise) => { response = promise; },
+    });
+    return response;
+  };
+  assert.equal(request('https://fonts.googleapis.com/css2', 'style'), undefined,
+    'the worker must leave font CSS to the browser');
+  assert.equal(request('https://fonts.gstatic.com/thai.woff2', 'font'), undefined,
+    'the worker must leave Thai font bytes to the browser');
+  assert.equal(await (await request(origin + '/app.js')).text(), 'current bytes',
+    'network-first app code must revalidate the HTTP cache');
+  const missing = await request(origin + '/missing', 'document');
+  assert.equal(missing.status, 404, 'online 404 must not be replaced with the room');
+  network = 'offline';
+  assert.equal(await (await request(origin + '/app.js')).text(), 'current bytes',
+    'app code should still be available offline after a successful visit');
+}
+
+console.log(`service worker: ${CODE.size} code paths · ${SHELL.length} shell paths · revalidation, fonts, 404 and offline fallback pass`);
