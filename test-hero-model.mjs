@@ -46,11 +46,39 @@ assert(size.x > 2.1 && size.x < 2.3, `width drifted to ${size.x.toFixed(2)}m`);
 assert(size.y > 1.7 && size.y < 2.0, `height drifted to ${size.y.toFixed(2)}m`);
 assert(size.z > 5.1 && size.z < 5.4, `length drifted to ${size.z.toFixed(2)}m`);
 
+// Window vertices must follow the body planes. The previous constant-X
+// side panels passed the overall size gate but protruded like fins.
+const glassPoint = new THREE.Vector3();
+for (const name of ['left side glass', 'right side glass', 'roof glass', 'windshield']) {
+  const pane = hero.getObjectByName(name);
+  const positions = pane.geometry.getAttribute('position');
+  for (let i = 0; i < positions.count; i++) {
+    pane.localToWorld(glassPoint.fromBufferAttribute(positions, i));
+    const { x, y, z } = glassPoint;
+    let gap;
+    if (name.endsWith('side glass')) gap = Math.abs(x) - (1 - (y - 0.45) * 0.42 / 1.37);
+    else if (name === 'roof glass') gap = y - (1.82 - (z + 0.25) * 0.64 / 2.85);
+    else gap = y - (0.92 + (2.60 + z) * 0.90 / 2.35);
+    assert(gap > 0.003 && gap < 0.007, `${name} floats or intersects the body: ${gap}m`);
+  }
+}
+
 const truck = buildCybertruck(THREE, { dark: true });
 assert(truck.fallbackParts.every((part) => part.visible), 'procedural fallback starts visible');
+assert(!truck.useHeroExterior(new THREE.Group()), 'an unrigged asset cannot hide the fallback');
+truck.group.poseWheels(0.4, -1.8);
+assert(truck.wheels[1].steer.rotation.y < truck.wheels[0].steer.rotation.y, 'inside front wheel turns tighter');
+assert.equal(truck.wheels[2].roll.rotation.x, -1.8);
 assert(truck.useHeroExterior(hero), 'valid hero model is accepted');
 assert(truck.fallbackParts.every((part) => !part.visible), 'fallback hides only after parse succeeds');
 assert(truck.shell.getObjectByName('cybertruck-hero') === hero, 'hero lives in the exterior shell');
+for (const key of ['front-left', 'front-right', 'rear-left', 'rear-right']) {
+  const pivot = hero.getObjectByName('wheel-steer-' + key);
+  const roll = pivot.getObjectByName('wheel-roll-' + key);
+  assert.equal(roll.parent, pivot);
+  assert.equal(roll.rotation.x, -1.8, 'idle model arrival must preserve the current wheel pose');
+  assert.equal(pivot.rotation.y < 0, key.startsWith('front'));
+}
 assert(!truck.useHeroExterior(new THREE.Group()), 'a second model cannot replace the verified hero');
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');

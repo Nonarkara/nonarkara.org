@@ -559,7 +559,8 @@ const HAS_ROOM = (() => {
 //                  requests opaquely); the QR library is served from here;
 //                  unknown paths are a real 404, not the homepage.
 // 4.62 (2026-11-30) network-first app code also revalidates in the HTTP cache.
-const NON_VERSION = '4.62';
+// 4.63: the authored truck steers and rolls with the simulation.
+const NON_VERSION = '4.63';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -1620,6 +1621,7 @@ function exitTruck() {
   DRIVE.active = false;
   DRIVE.v = 0;
   DRIVE.steer = 0;
+  DRIVE.group?.poseWheels?.(0, DRIVE.wheelRotation);
   DRIVE.autopilot = false;
   DRIVE.cv = false;
   DRIVE._applyVisibility();
@@ -6065,7 +6067,12 @@ function animate() {
   if (driving) {
     const D = window.__drive;
     D.stick = WALK.stick;
-    eff = D.update(dtLook) || { pitch: camera.rotation.x, yaw: camera.rotation.y };
+    const previousMode = D.mode;
+    eff = D.update(dtLook, prefersReducedMotion) || { pitch: camera.rotation.x, yaw: camera.rotation.y };
+    if (D.mode !== previousMode) {
+      syncDriveChips();
+      yardToast('DRIVER SEAT · CHASE BLOCKED', 2200);
+    }
   } else {
     eff = LOOK.tick(dtLook);
   }

@@ -156,6 +156,59 @@ const run = (d, n = 60, dt = 1 / 60) => { for (let i = 0; i < n; i++) d.update(d
   assert(d.pos.z > -11 + 1.0, `drove into the wall (z=${d.pos.z.toFixed(1)})`);
 }
 
+// Collision rejects the whole step, including heading and wheel travel.
+{
+  const d = mk();
+  d._hits = () => true;
+  d.keys = new Set(['w', 'd']);
+  d.v = 8;
+  d.update(1 / 60);
+  assert.equal(d.yaw, 0);
+  assert.equal(d.wheelRotation, 0);
+  assert.equal(d.pos.z, 0);
+}
+
+// A brake step reaches zero, not reverse. Rolling follows accepted travel.
+{
+  const d = mk();
+  d.v = 0.05;
+  d.keys.add('s');
+  d.update(1 / 60);
+  assert.equal(d.v, 0);
+  assert.equal(d.wheelRotation, 0);
+  d.update(1 / 60);
+  assert(d.pos.z > 0 && d.wheelRotation > 0, 'reverse must roll in the opposite direction');
+}
+
+// The interpolation itself must clear architecture, not just its goal.
+{
+  const d = mk();
+  Object.assign(d.camera.position, { x: 0, y: 3.3, z: 7.6 });
+  d.mode = 'chase';
+  d.setChaseOcclusion((_, point) => Math.abs(point.x) < 1 && point.z > 2);
+  d.update(1 / 60);
+  assert(d._clearChaseLine(d.camera.position.x, d.camera.position.y, d.camera.position.z));
+  assert(Math.abs(d.camera.position.x) > 1);
+}
+
+{
+  const d = mk();
+  d.mode = 'chase';
+  d.setChaseOcclusion((_, point) => Math.hypot(point.x, point.z) > 3.2);
+  d.update(1 / 60, true);
+  assert(Math.abs(Math.hypot(d.camera.position.x, d.camera.position.z) - 3.1) < 1e-8,
+    'reduced motion should reach the clear shortened arm in one frame');
+}
+
+{
+  const d = mk();
+  d.mode = 'chase';
+  d.setChaseOcclusion((_, point) => Math.hypot(point.x, point.z) > 2.1);
+  d.update(1 / 60);
+  assert.equal(d.mode, 'seat', 'a fully blocked chase view hands off to the cockpit');
+  assert.equal(d.camera.position.y, TRUCK.EYE.y);
+}
+
 // ── High colliders don't block (driving under a slab) ─────
 {
   const slab = { minX: -10, maxX: 10, minZ: -12, maxZ: -11, minY: 3.5, maxY: 6.5 };

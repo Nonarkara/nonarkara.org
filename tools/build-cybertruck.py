@@ -121,39 +121,75 @@ box("right rocker", (0.94, 0.0, 0.53), (0.07, 2.18, 0.14), steel_dark, 0.018)
 
 # Surface-matched glass. Rotated boxes were rejected because their centre
 # pivots made the windscreen float above the monocoque.
+def windshield_point(side, forward):
+    h = 0.92 + (2.60 - forward) * (1.82 - 0.92) / 2.35
+    return (side * (half - inset(h) - 0.045), forward, h + 0.005)
+
+
 panel("windshield", [
-    (-0.84, 2.58, 0.94), (0.84, 2.58, 0.94),
-    (0.57, 0.27, 1.80), (-0.57, 0.27, 1.80),
+    windshield_point(-1, 2.52), windshield_point(-1, 0.30),
+    windshield_point(1, 0.30), windshield_point(1, 2.52),
 ], glass)
+def roof_point(side, aft):
+    h = 1.82 + (aft + 0.25) * (1.18 - 1.82) / 2.85
+    return (side * (half - inset(h) - 0.045), -aft, h + 0.005)
+
+
 panel("roof glass", [
-    (-0.55, 0.20, 1.79), (0.55, 0.20, 1.79),
-    (0.69, -1.46, 1.43), (-0.69, -1.46, 1.43),
+    roof_point(-1, -0.20), roof_point(-1, 1.46),
+    roof_point(1, 1.46), roof_point(1, -0.20),
 ], glass)
 for side in (-1, 1):
-    x = side * 0.806
-    panel("left side glass" if side < 0 else "right side glass", [
-        (x, 1.28, 1.00), (x, 0.18, 1.72),
-        (x, -1.48, 1.38), (x, -1.82, 1.04),
-    ], glass)
+    # The side narrows with height; a constant X leaves fins above the
+    # sheet metal when seen from the rear. Keep each vertex on that plane.
+    profile_glass = [(1.28, 1.00), (0.18, 1.72), (-1.48, 1.38), (-1.82, 1.04)]
+    points = [(side * (half - inset(h) + 0.005), y, h) for y, h in profile_glass]
+    panel("left side glass" if side < 0 else "right side glass",
+          points[::-1] if side < 0 else points, glass)
 
-# The only curves are functional circles: four low-poly tires and hubs.
+# Each wheel ships as a steering pivot with a separate rolling child.
+# Recessed shoulders and a faceted hub make motion readable without textures.
 for x in (-0.96, 0.96):
     for z_three in (-1.70, 1.70):
-        y = -z_three
-        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.43, depth=0.30,
-            location=(x, y, 0.43), rotation=(0, math.pi / 2, 0))
-        tire = link_object(bpy.context.object)
-        tire.name = "tire"
+        key = ("front" if z_three < 0 else "rear") + ("-left" if x < 0 else "-right")
+        steer = bpy.data.objects.new("wheel-steer-" + key, None)
+        roll = bpy.data.objects.new("wheel-roll-" + key, None)
+        for pivot in (steer, roll):
+            model.objects.link(pivot)
+        steer.location = (x, -z_three, 0.43)
+        roll.parent = steer
+
+        segments = 24
+        section = [(-0.15, 0.28), (-0.15, 0.37), (-0.112, 0.43),
+                   (0.112, 0.43), (0.15, 0.37), (0.15, 0.28)]
+        points = [(px, r * math.cos(i * math.tau / segments), r * math.sin(i * math.tau / segments))
+                  for px, r in section for i in range(segments)]
+        faces = []
+        for j in range(len(section) - 1):
+            for i in range(segments):
+                k = (i + 1) % segments
+                faces.append((j * segments + i, j * segments + k,
+                              (j + 1) * segments + k, (j + 1) * segments + i))
+        faces.extend([tuple(reversed(range(segments))),
+                      tuple(range((len(section) - 1) * segments, len(section) * segments))])
+        mesh = bpy.data.meshes.new("tire shoulder")
+        mesh.from_pydata(points, [], faces)
+        mesh.update()
+        tire = bpy.data.objects.new("tire shoulder", mesh)
+        model.objects.link(tire)
+        tire.parent = roll
         tire.data.materials.append(rubber)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.255, depth=0.312,
-            location=(x, y, 0.43), rotation=(0, math.pi / 2, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.275, depth=0.312,
+            rotation=(0, math.pi / 2, 0))
         wheel_rim = link_object(bpy.context.object)
         wheel_rim.name = "wheel rim"
+        wheel_rim.parent = roll
         wheel_rim.data.materials.append(rim_mat)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.09, depth=0.324,
-            location=(x, y, 0.43), rotation=(0, math.pi / 2, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=7, radius=0.19, depth=0.324,
+            rotation=(0, math.pi / 2, 0))
         hub = link_object(bpy.context.object)
         hub.name = "hub"
+        hub.parent = roll
         hub.data.materials.append(steel)
 
 box("front light bar", (0, 2.612, 0.88), (0.91, 0.018, 0.030), light, 0.008)
@@ -169,7 +205,7 @@ for obj in model.objects:
 bpy.context.view_layer.objects.active = body
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True,
     export_apply=True, export_yup=True, export_materials="EXPORT",
-    export_cameras=False, export_lights=False)
+    export_cameras=False, export_lights=False, export_texcoords=False)
 
 
 def triangle_count():

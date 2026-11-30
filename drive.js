@@ -251,15 +251,16 @@ export function buildCybertruck(THREE, opts = {}) {
   shell.add(lightBar);
 
   // Wheels: true circles are the one rounding allowed.
-  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 18);
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 18).rotateZ(Math.PI / 2);
   const wheels = [];
   for (const [x, z] of [[-half + 0.12, -WHEELBASE / 2], [half - 0.12, -WHEELBASE / 2],
                         [-half + 0.12, WHEELBASE / 2], [half - 0.12, WHEELBASE / 2]]) {
-    const w = new THREE.Mesh(wheelGeo, dark2);
-    w.rotation.z = Math.PI / 2;
-    w.position.set(x, 0.42, z);
-    shell.add(w);
-    wheels.push(w);
+    const steer = new THREE.Group(), roll = new THREE.Group();
+    steer.position.set(x, 0.42, z);
+    roll.add(new THREE.Mesh(wheelGeo, dark2));
+    steer.add(roll);
+    shell.add(steer);
+    wheels.push({ steer, roll, x, front: z < 0 });
   }
 
   // The cabin is a child of the truck, so it moves with it for free.
@@ -278,8 +279,26 @@ export function buildCybertruck(THREE, opts = {}) {
   // the constants above. A failed or skipped fetch changes nothing.
   const fallbackParts = [...shell.children];
   let heroExterior = null;
+  let wheelRig = wheels;
+  let lastSteering = 0, lastRotation = 0;
+  G.poseWheels = (steering, rotation) => {
+    lastSteering = steering;
+    lastRotation = rotation;
+    const curvature = Math.tan(steering) / WHEELBASE;
+    for (const { steer, roll, x, front } of wheelRig) {
+      // The inside front wheel turns tighter; rear wheels never steer.
+      steer.rotation.y = front ? -Math.atan2(WHEELBASE * curvature, 1 - x * curvature) : 0;
+      roll.rotation.x = rotation;
+    }
+  };
   const useHeroExterior = (model) => {
     if (!model?.isObject3D || heroExterior) return false;
+    const authoredRig = ['front-left', 'front-right', 'rear-left', 'rear-right'].map((key) => {
+      const steer = model.getObjectByName('wheel-steer-' + key);
+      const roll = steer?.getObjectByName('wheel-roll-' + key);
+      return roll && { steer, roll, x: steer.position.x, front: key.startsWith('front') };
+    });
+    if (!authoredRig.every(Boolean)) return false; // old/incomplete asset: keep the working fallback
     model.name = 'cybertruck-hero';
     model.traverse((object) => {
       if (!object.isMesh) return;
@@ -304,6 +323,8 @@ export function buildCybertruck(THREE, opts = {}) {
     heroExterior = model;
     shell.add(model);
     shell.userData.heroExterior = model;
+    wheelRig = authoredRig;
+    G.poseWheels(lastSteering, lastRotation);
     return true;
   };
 
@@ -333,6 +354,7 @@ export class Drive {
     this.yaw = spawn.yaw || 0;
     this.v = 0;
     this.steer = 0;
+    this.wheelRotation = 0;
     this.active = false;
     this.group = null;      // set by the caller after buildCybertruck
     this.keys = null;       // shared key set (the walker's)
@@ -498,7 +520,18 @@ export class Drive {
     perceive(ego, this.objects, this.condition, rng);
   }
 
-  update(dt) {
+  _seatView(dt) {
+    // Rigidly attached: a lag here would make the car feel made of rubber.
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    this.camera.position.x = this.pos.x + EYE.x * c + EYE.z * s;
+    this.camera.position.y = EYE.y;
+    this.camera.position.z = this.pos.z - EYE.x * s + EYE.z * c;
+    this.look.yaw *= Math.exp(-2.2 * dt);
+    this.look.pitch *= Math.exp(-2.2 * dt);
+    return { yaw: this.yaw + this.look.yaw, pitch: this.look.pitch };
+  }
+
+  update(dt, reducedMotion = false) {
     if (!this.active) return;
     dt = Math.min(dt, 0.05);
     const k = this.keys || new Set();
@@ -541,22 +574,25 @@ export class Drive {
       this.decision = null;
       // Throttle / brake / drag.
       if (thr > 0) this.v += ACCEL * thr * dt;
-      else if (thr < 0) this.v += (this.v > 0 ? -BRAKE : ACCEL * thr) * dt;
+      else if (thr < 0) this.v = this.v > 0
+        ? Math.max(0, this.v - BRAKE * -thr * dt) : this.v + ACCEL * thr * dt;
       else this.v -= Math.sign(this.v) * Math.min(Math.abs(this.v), DRAG * dt * 4);
       this.v = Math.max(VMIN, Math.min(VMAX, this.v));
     }
 
     // Steering eases toward the input; yaw follows the bicycle model.
     this.steer += (st * STEER_MAX - this.steer) * (1 - Math.exp(-STEER_EASE * dt));
-    if (Math.abs(this.v) > 0.15) {
-      this.yaw -= (this.v / WHEELBASE) * Math.tan(this.steer) * dt;
-    }
+    const yaw = this.yaw - (Math.abs(this.v) > 0.15
+      ? (this.v / WHEELBASE) * Math.tan(this.steer) * dt : 0);
 
     // Advance; one soft bounce off anything solid.
-    const nx = this.pos.x - Math.sin(this.yaw) * this.v * dt;
-    const nz = this.pos.z - Math.cos(this.yaw) * this.v * dt;
-    if (!this._hits(nx, nz, this.yaw) && Math.hypot(nx, nz) < BOUND_R) {
+    const heading = (this.yaw + yaw) / 2;
+    const nx = this.pos.x - Math.sin(heading) * this.v * dt;
+    const nz = this.pos.z - Math.cos(heading) * this.v * dt;
+    if (!this._hits(nx, nz, yaw) && Math.hypot(nx, nz) < BOUND_R) {
       this.pos.x = nx; this.pos.z = nz;
+      this.yaw = yaw;
+      this.wheelRotation = (this.wheelRotation - this.v * dt / 0.43) % (2 * Math.PI);
     } else {
       this.v *= -0.25;
       if (this.autopilot) this.decision = { ...(this.decision || {}), action: 'braking_hard', reason: 'wall_ahead' };
@@ -568,55 +604,54 @@ export class Drive {
       this.group.rotation.y = this.yaw;
       const w = this.group.cabin?.wheel;
       if (w) w.rotation.z = -this.steer * 3.4;
+      this.group.poseWheels?.(this.steer, this.wheelRotation);
     }
 
     // The cameras look, every tenth of a second.
     this._sinceLook += dt;
     if (this._sinceLook >= PERCEIVE_EVERY) {
-      this._sinceLook = 0;
+      this._sinceLook -= PERCEIVE_EVERY;
       this._perceive();
     }
 
     const cam = this.camera;
-    if (this.mode === 'seat') {
-      // The driver's seat. Rigidly attached: the camera IS the truck, so
-      // it moves with it exactly and without easing — a lag here would
-      // feel like the whole car was made of rubber.
-      const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-      cam.position.x = this.pos.x + EYE.x * c + EYE.z * s;
-      cam.position.y = EYE.y;
-      cam.position.z = this.pos.z - EYE.x * s + EYE.z * c;
-      // Free look eases back to centre when you let go.
-      this.look.yaw *= Math.exp(-2.2 * dt);
-      this.look.pitch *= Math.exp(-2.2 * dt);
-      return {
-        yaw: this.yaw + this.look.yaw,
-        pitch: this.look.pitch,
-      };
-    }
+    if (this.mode === 'seat') return this._seatView(dt);
 
     // Chase view: back and above, easing into place.
     const back = 7.6, up = 3.3;
-    const candidate = (offset) => ({
-      offset,
-      x: this.pos.x + Math.sin(this.yaw + offset) * back,
-      z: this.pos.z + Math.cos(this.yaw + offset) * back,
+    // Body half-diagonal, including the tires and a small camera margin.
+    const clearance = 3.1;
+    const candidate = (offset, arm = back) => ({
+      offset, y: 1.25 + (up - 1.25) * arm / back,
+      x: this.pos.x + Math.sin(this.yaw + offset) * arm,
+      z: this.pos.z + Math.cos(this.yaw + offset) * arm,
     });
+    const clear = ({ x, y, z }) => (y >= 2 || Math.hypot(x - this.pos.x, z - this.pos.z) >= clearance - 1e-6)
+      && this._clearChaseLine(x, y, z);
     let chase = candidate(this._chaseAngle);
-    if (!this._clearChaseLine(chase.x, up, chase.z)) {
+    if (!clear(chase)) {
       // Behind is preferred. At Savoye it is inside the house, so orbit to
       // whichever shoulder first gives an uninterrupted view. Keeping the
       // selected offset prevents left/right flicker beside a wall.
       const offsets = [0, 0.92, -0.92, 1.48, -1.48, Math.PI];
-      chase = offsets.map(candidate).find((p) => this._clearChaseLine(p.x, up, p.z))
-        || candidate(Math.PI);
+      chase = [back, 4.0, clearance].flatMap((arm) => offsets.map((offset) => candidate(offset, arm)))
+        .find(clear);
+      if (!chase) {
+        this.toggleSeat(); // no valid exterior view: show the cabin, not the back of the shell
+        return this._seatView(dt);
+      }
       this._chaseAngle = chase.offset;
     }
-    const cx = chase.x, cz = chase.z;
-    const ease = 1 - Math.exp(-6 * dt);
-    cam.position.x += (cx - cam.position.x) * ease;
-    cam.position.y += (up - cam.position.y) * ease;
-    cam.position.z += (cz - cam.position.z) * ease;
+    const ease = reducedMotion ? 1 : 1 - Math.exp(-6 * dt);
+    const eased = {
+      x: cam.position.x + (chase.x - cam.position.x) * ease,
+      y: cam.position.y + (chase.y - cam.position.y) * ease,
+      z: cam.position.z + (chase.z - cam.position.z) * ease,
+    };
+    // A safe destination does not imply a safe path. Check the actual frame
+    // pose before drawing it; snap only when easing would cross an obstacle.
+    Object.assign(cam.position, ease === 1 || !clear(eased)
+      ? { x: chase.x, y: chase.y, z: chase.z } : eased);
 
     // Return the chase view; the app's single camera writer applies it.
     // Drive owns the desired pose while active, never camera.rotation.
