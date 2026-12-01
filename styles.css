@@ -4041,25 +4041,29 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
        carries a light halo so it survives over dark parkland as well
        as over white streets. */
     body[data-ground="on"] .ground-hud,
-    body[data-ground="on"] .ground-hud * {
-      color: #12181f;
-      /* The map is busy: white streets, green parks, yellow arterials.
-         Dark ink with a light halo stays readable on all of them. */
-      text-shadow:
-        0 0 8px rgba(255, 255, 255, 0.95),
-        0 0 3px rgba(255, 255, 255, 0.95),
-        0 1px 0 rgba(255, 255, 255, 0.8);
+    body[data-ground="on"] .ground-hud * { color: #12181f; }
+    /* Every label on the ground sits on the caption's plate. A white glow
+       behind dark ink held over white streets and failed wherever a label
+       crossed the dark building blocks (BACK UP did, on every phone); and
+       glow is not house style. A plate is readable over anything. */
+    body[data-ground="on"] .ground-hud .sky-top,
+    body[data-ground="on"] .ground-hud .place-ask,
+    body[data-ground="on"] .ground-hud .sky-exit,
+    body[data-ground="on"] .lang {
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 0 0 1px rgba(18, 24, 31, 0.12);
+      width: max-content;
     }
+    body[data-ground="on"] .ground-hud .sky-top { padding: 4px 8px; }
+    body[data-ground="on"] .ground-hud .place-ask { padding-left: 8px; padding-right: 8px; }
+    body[data-ground="on"] .lang.in { opacity: 1; }
+    body[data-ground="on"] .lang button,
+    body[data-ground="on"] .lang .sep { color: #12181f; opacity: 1; }
+    body[data-ground="on"] .lang button.on { color: #8a4a1c; border-color: #8a4a1c; }
     body[data-ground="on"] .ground-hud .sky-place { color: #12181f; opacity: 0.85; }
     body[data-ground="on"] .ground-hud .sky-exit { border-color: rgba(18, 24, 31, 0.4); }
-    body[data-ground="on"] .ground-hud .place-ask { color: rgba(18, 24, 31, 0.8); }
-    body[data-ground="on"] .ground-cap {
-      color: #12181f;
-      text-shadow:
-        0 0 8px rgba(255, 255, 255, 0.95),
-        0 0 3px rgba(255, 255, 255, 0.95),
-        0 1px 0 rgba(255, 255, 255, 0.8);
-    }
+    body[data-ground="on"] .ground-hud .place-ask { color: #12181f; }
+    body[data-ground="on"] .ground-cap { color: #12181f; }
 
     /* ── Star lore ────────────────────────────────────────────────
        Reading matter, so it gets a readable measure and real leading —

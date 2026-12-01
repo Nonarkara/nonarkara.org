@@ -563,7 +563,9 @@ const HAS_ROOM = (() => {
 // 4.64 (2026-12-01) Thai is set the Thai way: every Latin font stack carries
 //                  IBM Plex Sans Thai (eight labels fell to the looped system
 //                  face), and Thai is never letter-spaced.
-const NON_VERSION = '4.64';
+// 4.65 (2026-12-01) the ground's labels sit on plates: a white glow behind
+//                  dark ink failed wherever a label crossed a building.
+const NON_VERSION = '4.65';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
