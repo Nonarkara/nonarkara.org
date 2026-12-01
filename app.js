@@ -560,7 +560,10 @@ const HAS_ROOM = (() => {
 //                  unknown paths are a real 404, not the homepage.
 // 4.62 (2026-11-30) network-first app code also revalidates in the HTTP cache.
 // 4.63: the authored truck steers and rolls with the simulation.
-const NON_VERSION = '4.63';
+// 4.64 (2026-12-01) the host desk can read today's agenda and the travel
+//                  still ahead. The day stays on the desk machine. A guest
+//                  does not see the section and does not fetch it.
+const NON_VERSION = '4.64';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by

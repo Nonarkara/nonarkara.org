@@ -6,14 +6,14 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-11-30-v4.63';
+const CACHE_VERSION = 'non-2026-12-01-v4.64';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
 // deploy is visible on the next load, not the load after the load after.
 const CODE = new Set([
   '/', '/index.html', '/mixedtape',
-  '/styles.css', '/app.js', '/boot.js', '/desk.js', '/common.js', '/discover.js', '/sky.js', '/ground.js',
+  '/styles.css', '/app.js', '/boot.js', '/desk.js', '/agenda.js', '/agenda-model.js', '/common.js', '/discover.js', '/sky.js', '/ground.js',
   '/entrance.css',                    // the door's own type and colour — it is not in styles.css
   '/vendor-three-0.160.0.js',         // pinned by name, but still the app's own code
   '/vendor-qrcode-1.4.4.js',          // the contact card's QR; self-hosted, see index.html
@@ -171,6 +171,10 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // The desk machine. Its answers are a private day. This worker does
+  // not store them and does not answer for them.
+  if (url.hostname.endsWith('.local')) return;
 
   // Audio and range requests go straight to the network, never the cache:
   // media elements ask for byte ranges, and a 206 Partial Content response
