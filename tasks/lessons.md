@@ -63,3 +63,8 @@
 - **What went wrong:** IOC is `.view-toggle.ioc-toggle`; the phone rule `.view-toggle { bottom: 80px }` came later in the cascade than `.ioc-toggle { bottom: 134px }` and dropped IOC exactly on top of PLAN. PLAN was unreachable on phones. Three earlier fixes to the links beside MENU each shrank a gap by pixels and failed at the next width.
 - **Correct behaviour:** place siblings on explicit, fixed offsets in the layout block that owns them; give a text row a column bounded by its neighbour's edge, not a tuned gap. Check with a pairwise control-overlap probe at 360, 390 and 1440, not one width.
 - **How to recognise:** two interactive elements with identical rects; a fix whose commit message says "N px still let it cross".
+
+## 2026-12-01 · A Latin-only font stack sends Thai to the looped system face
+- **What went wrong:** 75 stacks were `'JetBrains Mono', monospace` or `'Josefin Sans', sans-serif`. Neither has Thai glyphs, so eight Thai labels (WALK, ONLINE, the sky exit, the brief title…) fell to the phone's system font — on iOS the looped Thonburi — while IBM Plex Sans Thai sat loaded and unused. Thai was also letter-spaced at the Latin labels' 0.32em, splitting words into loose letters.
+- **Correct behaviour:** every Latin stack carries `'IBM Plex Sans Thai', 'Noto Sans SC'` before the generic (each only downloads when its script renders); Thai mode turns tracking off. `test-type.mjs` guards both.
+- **How to recognise:** switch to ไทย and list every element with Thai text whose computed font-family lacks the Thai face, or whose letter-spacing is > 0.
