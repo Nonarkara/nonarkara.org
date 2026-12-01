@@ -2674,6 +2674,9 @@ async function fetchNews() {
 async function fetchCommits() {
   try {
     const r = await fetch('https://api.github.com/users/Nonarkara/events/public?per_page=20', { cache: 'no-cache' });
+    // GitHub allows 60 anonymous calls an hour per address; past that it
+    // answers 403 with an object, and .filter threw a TypeError.
+    if (!r.ok) throw new Error(`github ${r.status}`);
     const events = await r.json();
     const items = events
       .filter(e => e.type === 'PushEvent' && e.payload?.commits?.length)
@@ -2681,7 +2684,7 @@ async function fetchCommits() {
       .map(e => `${e.repo.name.split('/').pop()} · ${(e.payload.commits[0].message || '').split('\n')[0].slice(0, 70)}`)
       .join('   ▪   ');
     setTickerText(tckrCommits, items ? `GITHUB · ${items}   ▪   ` : 'no recent push activity');
-  } catch (_) {}
+  } catch (_) { /* the wall it shares keeps the news and ops feeds; say nothing */ }
 }
 
 async function fetchStats() {
