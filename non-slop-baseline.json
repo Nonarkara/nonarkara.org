@@ -4,106 +4,123 @@
   "tool": "non-slop",
   "entries": [
     {
-      "key": "cream-terracotta@404.html",
+      "key": "cream-terracotta",
       "rule": "cream-terracotta",
       "file": "404.html",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "project"
     },
     {
       "key": "emoji-icons@app.js",
       "rule": "emoji-icons",
       "file": "app.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "eyebrow-caps@mixedtape.html",
       "rule": "eyebrow-caps",
       "file": "mixedtape.html",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "eyebrow-caps@styles.css",
       "rule": "eyebrow-caps",
       "file": "styles.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
-      "key": "font-not-loaded@test-type.mjs",
+      "key": "font-not-loaded",
       "rule": "font-not-loaded",
       "file": "test-type.mjs",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "project"
     },
     {
       "key": "glass@styles.css",
       "rule": "glass",
       "file": "styles.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "heavy-image@docs/hero-banner.png",
       "rule": "heavy-image",
       "file": "docs/hero-banner.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@portraits/Gemini_Generated_Image_5patju5patju5pat.png",
       "rule": "heavy-image",
       "file": "portraits/Gemini_Generated_Image_5patju5patju5pat.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@portraits/Gemini_Generated_Image_jmxjgpjmxjgpjmxj.png",
       "rule": "heavy-image",
       "file": "portraits/Gemini_Generated_Image_jmxjgpjmxjgpjmxj.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@portraits/non formal portrait John Wick style.png",
       "rule": "heavy-image",
       "file": "portraits/non formal portrait John Wick style.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@portraits/non formal portrait.png",
       "rule": "heavy-image",
       "file": "portraits/non formal portrait.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "lang-th@reading.html",
       "rule": "lang-th",
       "file": "reading.html",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "shadow-everything@styles.css",
       "rule": "shadow-everything",
       "file": "styles.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "type-scale@styles.css",
       "rule": "type-scale",
       "file": "styles.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "viewport@mixedtape.html",
       "rule": "viewport",
       "file": "mixedtape.html",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "z-index-guess@scripts/spatial/spatial-falsify.mjs",
       "rule": "z-index-guess",
       "file": "scripts/spatial/spatial-falsify.mjs",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "z-index-guess@styles.css",
       "rule": "z-index-guess",
       "file": "styles.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     }
   ]
 }
