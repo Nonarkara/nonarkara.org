@@ -1,0 +1,109 @@
+{
+  "note": "These findings existed when the design law was adopted in this repository. They are a WORK QUEUE, not a clearance and not a naming. A naming has an owner, a reason, an anchor and an expiry; this file has none of those. Every entry stays here until it is fixed, or until STYLE.md names the choice on purpose (owner, reason, anchor, expiry). The gate does not fail on these, and it does fail on anything new. The key is the rule and the file, not the line: a line moves when the file is edited, and a queue that empties itself when the code shifts is not a queue.",
+  "created": "2026-12-04",
+  "tool": "non-slop",
+  "entries": [
+    {
+      "key": "cream-terracotta@404.html",
+      "rule": "cream-terracotta",
+      "file": "404.html",
+      "severity": "P1"
+    },
+    {
+      "key": "emoji-icons@app.js",
+      "rule": "emoji-icons",
+      "file": "app.js",
+      "severity": "P1"
+    },
+    {
+      "key": "eyebrow-caps@mixedtape.html",
+      "rule": "eyebrow-caps",
+      "file": "mixedtape.html",
+      "severity": "P2"
+    },
+    {
+      "key": "eyebrow-caps@styles.css",
+      "rule": "eyebrow-caps",
+      "file": "styles.css",
+      "severity": "P2"
+    },
+    {
+      "key": "font-not-loaded@test-type.mjs",
+      "rule": "font-not-loaded",
+      "file": "test-type.mjs",
+      "severity": "P1"
+    },
+    {
+      "key": "glass@styles.css",
+      "rule": "glass",
+      "file": "styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "heavy-image@docs/hero-banner.png",
+      "rule": "heavy-image",
+      "file": "docs/hero-banner.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@portraits/Gemini_Generated_Image_5patju5patju5pat.png",
+      "rule": "heavy-image",
+      "file": "portraits/Gemini_Generated_Image_5patju5patju5pat.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@portraits/Gemini_Generated_Image_jmxjgpjmxjgpjmxj.png",
+      "rule": "heavy-image",
+      "file": "portraits/Gemini_Generated_Image_jmxjgpjmxjgpjmxj.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@portraits/non formal portrait John Wick style.png",
+      "rule": "heavy-image",
+      "file": "portraits/non formal portrait John Wick style.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@portraits/non formal portrait.png",
+      "rule": "heavy-image",
+      "file": "portraits/non formal portrait.png",
+      "severity": "P2"
+    },
+    {
+      "key": "lang-th@reading.html",
+      "rule": "lang-th",
+      "file": "reading.html",
+      "severity": "P2"
+    },
+    {
+      "key": "shadow-everything@styles.css",
+      "rule": "shadow-everything",
+      "file": "styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "type-scale@styles.css",
+      "rule": "type-scale",
+      "file": "styles.css",
+      "severity": "P2"
+    },
+    {
+      "key": "viewport@mixedtape.html",
+      "rule": "viewport",
+      "file": "mixedtape.html",
+      "severity": "P1"
+    },
+    {
+      "key": "z-index-guess@scripts/spatial/spatial-falsify.mjs",
+      "rule": "z-index-guess",
+      "file": "scripts/spatial/spatial-falsify.mjs",
+      "severity": "P1"
+    },
+    {
+      "key": "z-index-guess@styles.css",
+      "rule": "z-index-guess",
+      "file": "styles.css",
+      "severity": "P1"
+    }
+  ]
+}
