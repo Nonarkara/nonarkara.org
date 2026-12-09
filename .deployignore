@@ -62,3 +62,14 @@ yt-channel/
 /design/
 /scripts/
 /tools/
+
+# Agent instructions and the design instrument (adopted 2026-12-04). Internal
+# law and tooling, like AGENTS.md above: a visitor has no use for them.
+/.non-slop/
+/.cursor/
+/.windsurf/
+/GEMINI.md
+/STYLE.md
+/non-slop-baseline.json
+/.deployignore
+/.gitignore

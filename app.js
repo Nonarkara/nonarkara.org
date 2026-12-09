@@ -565,7 +565,10 @@ const HAS_ROOM = (() => {
 //                  face), and Thai is never letter-spaced.
 // 4.65 (2026-12-01) the ground's labels sit on plates: a white glow behind
 //                  dark ink failed wherever a label crossed a building.
-const NON_VERSION = '4.65';
+// 4.66 (2026-12-09) the design gate scans what ships and runs in ship.sh;
+//                  no glass, no drop-shadow glow, z-index on one scale, the
+//                  mixtape can zoom, Thai names carry lang="th".
+const NON_VERSION = '4.66';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -4729,7 +4732,7 @@ function buildDrawer() {
       <span class="code">◯</span><span class="title">Music · ${SONGS.length} suno tracks</span>
     </button>
     <button class="drawer-item" data-kind="furniture" data-key="cup">
-      <span class="code">☕</span><span class="title">· · ·</span>
+      <span class="code">☕︎</span><span class="title">· · ·</span>
     </button>
   `);
 

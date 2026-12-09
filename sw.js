@@ -6,7 +6,7 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-12-01-v4.65';
+const CACHE_VERSION = 'non-2026-12-09-v4.66';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a

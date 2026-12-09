@@ -32,95 +32,13 @@
       "scope": "file"
     },
     {
-      "key": "font-not-loaded",
-      "rule": "font-not-loaded",
-      "file": "test-type.mjs",
-      "severity": "P1",
-      "scope": "project"
-    },
-    {
-      "key": "glass@styles.css",
-      "rule": "glass",
-      "file": "styles.css",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
-      "key": "heavy-image@docs/hero-banner.png",
-      "rule": "heavy-image",
-      "file": "docs/hero-banner.png",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
-      "key": "heavy-image@portraits/Gemini_Generated_Image_5patju5patju5pat.png",
-      "rule": "heavy-image",
-      "file": "portraits/Gemini_Generated_Image_5patju5patju5pat.png",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
-      "key": "heavy-image@portraits/Gemini_Generated_Image_jmxjgpjmxjgpjmxj.png",
-      "rule": "heavy-image",
-      "file": "portraits/Gemini_Generated_Image_jmxjgpjmxjgpjmxj.png",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
-      "key": "heavy-image@portraits/non formal portrait John Wick style.png",
-      "rule": "heavy-image",
-      "file": "portraits/non formal portrait John Wick style.png",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
-      "key": "heavy-image@portraits/non formal portrait.png",
-      "rule": "heavy-image",
-      "file": "portraits/non formal portrait.png",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
-      "key": "lang-th@reading.html",
-      "rule": "lang-th",
-      "file": "reading.html",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
-      "key": "shadow-everything@styles.css",
-      "rule": "shadow-everything",
-      "file": "styles.css",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
       "key": "type-scale@styles.css",
       "rule": "type-scale",
       "file": "styles.css",
       "severity": "P2",
       "scope": "file"
-    },
-    {
-      "key": "viewport@mixedtape.html",
-      "rule": "viewport",
-      "file": "mixedtape.html",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
-      "key": "z-index-guess@scripts/spatial/spatial-falsify.mjs",
-      "rule": "z-index-guess",
-      "file": "scripts/spatial/spatial-falsify.mjs",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
-      "key": "z-index-guess@styles.css",
-      "rule": "z-index-guess",
-      "file": "styles.css",
-      "severity": "P1",
-      "scope": "file"
     }
-  ]
+  ],
+  "updated": "2026-12-09",
+  "cleared": "2026-12-09: glass, shadow-everything and z-index-guess in styles.css, viewport in mixedtape.html and lang-th in reading.html were fixed; the test-file, tooling and unshipped-image entries left the queue because check-slop.sh now scans the tree that ships (.deployignore), not every tracked file."
 }

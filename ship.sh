@@ -37,6 +37,8 @@ say "shipping v${LOCAL_VERSION}"
 # tracked change and the check below stops the deploy instead of shipping a
 # policy that silently blocks the self-heal.
 node scripts/msh/csp.mjs --write >/dev/null || die "csp hash refresh failed"
+# The design gate scans what ships; a new P0/P1 finding stops the deploy.
+./check-slop.sh >/dev/null || die "design gate: run ./check-slop.sh to see the new finding"
 
 # Refuse to ship a working tree that does not match what is committed —
 # otherwise the version you verify is not the version in git.

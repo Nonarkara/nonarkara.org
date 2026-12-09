@@ -72,7 +72,8 @@ assert(ship.includes('scripts/msh/csp.mjs --write'),
   'ship.sh must refresh the CSP hashes before staging, or a stale hash ships and the heal dies silently');
 
 const ignore = read('./.deployignore');
-for (const internal of ['/tasks/', '/design/', '/scripts/', '/AGENTS.md', '/CLAUDE.md']) {
+for (const internal of ['/tasks/', '/design/', '/scripts/', '/AGENTS.md', '/CLAUDE.md',
+  '/.non-slop/', '/.cursor/', '/.windsurf/', '/GEMINI.md', '/STYLE.md', '/non-slop-baseline.json']) {
   assert(ignore.split('\n').includes(internal),
     `.deployignore must keep ${internal} off the public site: it was served to anyone who asked`);
 }
