@@ -4,34 +4,6 @@
   "tool": "non-slop",
   "entries": [
     {
-      "key": "cream-terracotta",
-      "rule": "cream-terracotta",
-      "file": "404.html",
-      "severity": "P1",
-      "scope": "project"
-    },
-    {
-      "key": "emoji-icons@app.js",
-      "rule": "emoji-icons",
-      "file": "app.js",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
-      "key": "eyebrow-caps@mixedtape.html",
-      "rule": "eyebrow-caps",
-      "file": "mixedtape.html",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
-      "key": "eyebrow-caps@styles.css",
-      "rule": "eyebrow-caps",
-      "file": "styles.css",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
       "key": "type-scale@styles.css",
       "rule": "type-scale",
       "file": "styles.css",
@@ -40,5 +12,5 @@
     }
   ],
   "updated": "2026-12-09",
-  "cleared": "2026-12-09: glass, shadow-everything and z-index-guess in styles.css, viewport in mixedtape.html and lang-th in reading.html were fixed; the test-file, tooling and unshipped-image entries left the queue because check-slop.sh now scans the tree that ships (.deployignore), not every tracked file."
+  "cleared": "2026-12-09: glass, shadow-everything and z-index-guess in styles.css, viewport in mixedtape.html and lang-th in reading.html were fixed; the test-file, tooling and unshipped-image entries left the queue because check-slop.sh now scans the tree that ships (.deployignore), not every tracked file. 2026-12-09 (later): cream-terracotta, emoji-icons@app.js and both eyebrow-caps entries are now named in STYLE.md with reasons; type-scale stays as a defect."
 }
