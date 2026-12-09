@@ -568,7 +568,10 @@ const HAS_ROOM = (() => {
 // 4.66 (2026-12-09) the design gate scans what ships and runs in ship.sh;
 //                  no glass, no drop-shadow glow, z-index on one scale, the
 //                  mixtape can zoom, Thai names carry lang="th".
-const NON_VERSION = '4.66';
+// 4.67 (2026-12-09) the host desk can read today's agenda and the travel
+//                  still ahead. The day stays on the desk machine. A guest
+//                  does not see the section and does not fetch it.
+const NON_VERSION = '4.67';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
