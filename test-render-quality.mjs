@@ -15,7 +15,7 @@ const renderer = {
   getPixelRatio() { return this.ratio; },
   setPixelRatio(value) { this.ratio = value; },
 };
-const quality = new AdaptiveResolution(renderer, { maxPixelRatio: 2, sampleFrames: 4 });
+const quality = new AdaptiveResolution(renderer, { maxPixelRatio: 2, sampleFrames: 4, settleMs: 0 });
 assert.equal(renderer.ratio, 2, 'controller applies the preferred resolution immediately');
 assert.equal(renderer.domElement.dataset.pixelRatio, '2', 'canvas exposes its active quality for live verification');
 for (let i = 0; i < 4; i += 1) quality.sample(30);
@@ -27,7 +27,23 @@ assert.equal(renderer.ratio, 1.75, 'two fast windows are not enough to shimmer u
 for (let i = 0; i < 4; i += 1) quality.sample(12);
 assert.equal(renderer.ratio, 2, 'three fast windows restore full quality');
 quality.sample(1000);
-assert.equal(renderer.ratio, 2, 'background-tab gaps are ignored');
+assert.equal(renderer.ratio, 2, 'one noisy frame does not change a quality tier immediately');
+for (let i = 0; i < 3; i += 1) quality.sample(16);
+assert.equal(renderer.ratio, 1.75, 'visible long frames count as evidence of a stall');
+const loading = new AdaptiveResolution({ ...renderer, domElement: { dataset: {} } }, { maxPixelRatio: 2, sampleFrames: 4 });
+for (let i = 0; i < 8; i += 1) loading.sample(i % 2 ? 400 : 16);
+assert.equal(loading.pixelRatio, 2, 'stalls while the world is loading do not soften it');
+for (let i = 0; i < 40; i += 1) loading.sample(400);
+assert(loading.pixelRatio < 2, 'the same stalls count once loading is over');
+quality.setCeiling(1.25);
+assert.equal(renderer.ratio, 1.25, 'resizing clamps the current buffer');
+quality.setCeiling(2);
+assert.equal(renderer.ratio, 1.25, 'a raised ceiling does not bypass recovery hysteresis');
+assert.equal(preferredPixelRatio({ devicePixelRatio: 2, width: 1440, height: 900, detailPreview: true }), 2);
+assert.equal(preferredPixelRatio({ devicePixelRatio: 2, width: 1920, height: 1080, detailPreview: true }), 1.5);
+assert.equal(preferredPixelRatio({ devicePixelRatio: 1.4, width: 1024, height: 768 }), 1.5,
+  'the default policy still rounds to nearest');
+assert.equal(preferredPixelRatio({ devicePixelRatio: 3, width: 390, height: 844, detailPreview: true, deviceMemory: 2 }), 1.25);
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
 for (const token of [
@@ -36,5 +52,7 @@ for (const token of [
   'frameScale = dtFrame * 60',
   'RENDER_QUALITY.sample(rawFrameMs)',
 ]) assert(app.includes(token), `runtime quality integration missing: ${token}`);
+const loop = app.slice(app.indexOf('function animate() {'), app.indexOf('\n}', app.indexOf('function animate() {')));
+assert(loop.includes('const t =') && !/[^\w.$]t\(/.test(loop), 'the frame clock hides t(): translate with say() inside animate');
 
 console.log('render quality: adaptive DPR · resize coalescing · refresh-rate-correct motion');

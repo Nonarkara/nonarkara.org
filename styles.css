@@ -885,12 +885,6 @@
     }
     body.scene-live #canvas-root { opacity: 1; }
 
-    /* ── Plan ↔ Room transition ────────────────────────────────
-       Smooth crossfade so switching views feels like navigation
-       in a native app, not a DOM display: toggle. */
-    #plan { transition: opacity 0.3s ease; }
-    #plan.view-leaving { opacity: 0; pointer-events: none; }
-
     /* Pomodoro quote — Nonist focus aphorism. Sits below the cycle row,
        above the controls. Rotates every 35s. The point is to give the
        eye somewhere quiet to land that isn't a phone. */
@@ -3096,6 +3090,30 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       transition: color 0.12s, background 0.12s;
     }
     .os-tile:hover { color: var(--amber); }
+    /* Host column: work controls, then observation and source in one row. */
+    .os-updates { display: none; }
+    body[data-mode="host"][data-view="plan"] .os-updates { display: block; margin-bottom: 1.25rem; }
+    #os-primary:not(:empty) { margin-bottom: 1rem; }
+    body[data-mode="host"] #os-primary .os-tile {
+      min-height: 2.75rem; padding: .5rem .75rem; gap: .65rem;
+      display: flex; flex-direction: row; border: 1px solid var(--line);
+    }
+    body[data-mode="host"] #os-primary #hud-focus .g { font-size: 1.25rem; }
+    .os-updates #os-updates-title { margin: 0 0 .4rem; color: var(--fg); font-size: .8125rem; }
+    body[data-lang="zh"] .os-updates #os-updates-title,
+    body[data-lang="zh"] #os-primary .os-tile .t { letter-spacing: 0; }
+    .os-updates ul { list-style: none; padding: 0; margin: 0; }
+    .os-updates li { border-top: 1px solid var(--line); }
+    .os-updates a {
+      display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+      gap: .65rem; padding: .5rem 0; min-height: 2.75rem;
+      align-items: start; color: var(--fg); font-size: .8125rem;
+      text-decoration: none; overflow-wrap: anywhere;
+    }
+    .os-updates a:hover, .os-updates a:focus-visible { color: var(--amber); }
+    .os-update-source { text-decoration: underline; text-underline-offset: .2em; }
+    .os-update-info small { display: block; color: var(--fg); opacity: .8; font-size: inherit; }
+    .os-updates summary { cursor: pointer; width: fit-content; padding: .5rem 0; font-size: .8125rem; }
     .os-tile:active { background: rgba(245, 158, 11, 0.08); }
     .os-tile .g {
       font-size: 20px; line-height: 1;
@@ -4007,8 +4025,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     /* Amber survives both grounds — it is the one thing that never flips. */
     body[data-room-light="1"] .hud-status,
     body[data-room-light="1"] .hud-build,
-    body[data-room-light="1"] .nav-pad button.held,
-    body[data-room-light="1"] .lang button.on { color: var(--amber); }
+    body[data-room-light="1"] .nav-pad button.held { color: var(--amber); }
 
     /* The brand carries an id, so it outranks the class-level flip above.
        Named explicitly rather than reaching for !important. */
@@ -4027,8 +4044,12 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     body[data-room-light="1"] #room-hud-focus *,
     body[data-room-light="1"] .hud-chip-label,
     body[data-room-light="1"] .hud-chip-glyph { color: #14181d; }
-    body[data-room-light="1"] .lang button { color: rgba(20, 24, 29, 0.55); }
-    body[data-room-light="1"] .lang button.on,
+    /* A language switch at half strength, in amber, on a bright sky is a
+       switch nobody finds. Ink by day; the box marks the chosen one. */
+    body[data-room-light="1"] .lang.in,
+    body[data-room-light="1"] .lang.in button { opacity: 1; }
+    body[data-room-light="1"] .lang button { color: #14181d; }
+    body[data-room-light="1"] .lang button.on { border-color: #14181d; }
     body[data-room-light="1"] .hud-chip.on,
     body[data-room-light="1"] .hud-chip.on * { color: var(--amber); }
     /* The discovery chip is a dark chip in both themes — it carries its

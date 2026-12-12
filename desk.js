@@ -17,6 +17,7 @@
 
 import { t, setLang, CITIES, PROJECTS, OK_CODE } from './common.js';
 import { IOC, IOC_COUNT } from './ioc.js';
+import './desk-signals.js';
 
 // ── A desk named in the URL opens NOW ──────────────────────────
 //
@@ -264,18 +265,20 @@ export function paintBrief() {
       fmtStock('brent',  'brief-brent-val',   'brief-brent-sub');
       fmtStock('ptt',    'brief-ptt-val',     'brief-ptt-sub');
     }
-    if (b.aqi) {
-      const a = b.aqi;
+    if (b.aqi || b.pm25) {
+      const a = b.aqi || {};
       const v = document.getElementById('brief-aqi-val');
       const s = document.getElementById('brief-aqi-sub');
       const cell = document.getElementById('brief-aqi-cell');
-      if (v) v.textContent = a.aqi ?? (a.pm25 != null ? a.pm25.toFixed(1) : '—');
+      if (v) v.textContent = a.aqi ?? '—';
       if (s) {
-        const bkkStr = a.pm25 != null ? `bkk ${a.pm25.toFixed(1)} µg/m³` : '';
-        const phuketStr = a.pm25_phuket != null ? ` · phuket ${a.pm25_phuket.toFixed(1)}` : '';
-        s.textContent = a.pm25 != null
-          ? `${a.level} · ${bkkStr}${phuketStr}`
-          : a.level;
+        const bkk = b.pm25?.bkk ?? a.pm25;
+        const phuket = b.pm25?.phuket;
+        s.textContent = [
+          a.aqi != null ? `US AQI · ${a.level} · Open-Meteo` : '',
+          Number.isFinite(bkk) ? `BKK PM2.5 ${bkk.toFixed(1)} µg/m³ · ${b.pm25?.bkk != null ? 'GISTDA' : 'Open-Meteo'}` : '',
+          Number.isFinite(phuket) ? `Phuket PM2.5 ${phuket.toFixed(1)} µg/m³ · GISTDA` : '',
+        ].filter(Boolean).join(' · ') || '—';
       }
       // Colour-code the AQI value by level — uses CSS custom property
       // so it respects light/dark theme automatically.

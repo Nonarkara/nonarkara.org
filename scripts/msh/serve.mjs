@@ -17,6 +17,15 @@ import path from 'node:path';
 
 const PORT = Number(process.argv[2] || 8783);
 const ROOT = path.resolve(process.argv[3] || process.cwd());
+// Explicit loopback preview only. No production writes/credentials: the
+// real adapters read public sources into an in-memory KV stand-in.
+const previewSignals = process.env.NON_OS_PREVIEW === '1';
+const previewStore = new Map();
+const previewEnv = { STATUS: {
+  async get(key) { return previewStore.get(key) || null; },
+  async put(key, value) { previewStore.set(key, JSON.parse(value)); },
+} };
+let warming;
 
 // THE VERSION THIS TREE IS.
 //
@@ -75,6 +84,14 @@ const etagFor = (s) => `W/"${s.size.toString(16)}-${s.mtimeMs.toString(16)}"`;
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (previewSignals && req.method === 'GET' && url.pathname === '/signals/v1') {
+      const { refreshSignals, signalSnapshot } = await import('../../worker/src/signals.js');
+      warming ??= refreshSignals(previewEnv).finally(() => { warming = null; });
+      await warming;
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(await signalSnapshot(previewEnv)));
+      return;
+    }
     let rel = decodeURIComponent(url.pathname);
     if (rel.endsWith('/')) rel += 'index.html';
     // The build stamp the page reads to decide whether it is stale.

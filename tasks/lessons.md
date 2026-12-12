@@ -68,3 +68,21 @@
 - **What went wrong:** 75 stacks were `'JetBrains Mono', monospace` or `'Josefin Sans', sans-serif`. Neither has Thai glyphs, so eight Thai labels (WALK, ONLINE, the sky exit, the brief title…) fell to the phone's system font — on iOS the looped Thonburi — while IBM Plex Sans Thai sat loaded and unused. Thai was also letter-spaced at the Latin labels' 0.32em, splitting words into loose letters.
 - **Correct behaviour:** every Latin stack carries `'IBM Plex Sans Thai', 'Noto Sans SC'` before the generic (each only downloads when its script renders); Thai mode turns tracking off. `test-type.mjs` guards both.
 - **How to recognise:** switch to ไทย and list every element with Thai text whose computed font-family lacks the Thai face, or whose letter-spacing is > 0.
+
+## 2026-12-13 · Parking the room loop froze the IOC wall
+- **What went wrong:** v4.68 stopped the 3D loop outside the room view to save power. The IOC wall's TV signal was drawn from inside that loop, so it froze. All 45 suites passed; none of them looked at the IOC.
+- **Correct behaviour:** before parking a shared loop, list everything drawn from it. Anything another view shows gets its own loop, tied to that view (`syncCrt` in app.js). `scripts/msh/astra-preview.mjs --ioc-only` now checks that the signal moves while the room's frame count stays at 0.
+- **How to recognise:** a `requestAnimationFrame` function that draws to more than one surface, and a change that makes it conditional on one of them.
+
+## 2026-12-13 · fetch `redirect: 'error'` passes in Node and throws in the Workers runtime
+- **What went wrong:** every signal reader passed its Node tests and would have failed in production, because workerd rejects `redirect: 'error'`.
+- **Correct behaviour:** use `redirect: 'manual'` and refuse non-2xx. Run any new Worker cron once with `wrangler dev --test-scheduled` before deploying.
+- **How to recognise:** Worker code tested only in Node.
+
+## 2026-12-13 · Ground slabs that cast shadows stripe themselves
+- **What went wrong:** paving lay a few centimetres under the shadow receiver and also cast into the shadow map, which drew stripes when the sun was low. Tuning the bias only moved the stripes to another hour.
+- **Correct behaviour:** meshes whose top is at or below the receiver do not cast (`enableShadowCasters` in world-lighting.js). Check at 12:00, 16:00 and 17:00, not only noon.
+
+## 2026-12-13 · A capped list cannot answer "worst in 24 hours"
+- **What went wrong:** `/api/alerts` returns the newest 100 rows. In a real flood that is less than a day, so an older level 5 would drop out and a level 4 would be called the highest.
+- **Correct behaviour:** ask for enough rows, and when every row returned is recent, say "recent alert" instead of "highest in 24 h".

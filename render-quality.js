@@ -12,6 +12,7 @@ export function preferredPixelRatio({
   height = 1,
   deviceMemory = 8,
   coarsePointer = false,
+  detailPreview = false,
 } = {}) {
   const dpr = Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1;
   const memory = Number.isFinite(deviceMemory) ? deviceMemory : 8;
@@ -22,6 +23,11 @@ export function preferredPixelRatio({
   else if ((coarsePointer && memory <= 4) || cssPixels > 1_100_000) cap = 1.5;
   else if (coarsePointer && cssPixels > 650_000) cap = 1.75;
 
+  // Detail is a pixel budget, so it rounds down to stay inside it.
+  if (detailPreview && !coarsePointer && memory >= 8) {
+    cap = Math.min(2, Math.sqrt(5_184_000 / cssPixels));
+    return Math.max(1, Math.floor(Math.min(dpr, cap) * 4 + 1e-8) / 4);
+  }
   return Math.max(1, Math.round(Math.min(dpr, cap) * 4) / 4);
 }
 
@@ -32,6 +38,7 @@ export class AdaptiveResolution {
     sampleFrames = 90,
     slowFrameMs = 22,
     fastFrameMs = 17.2,
+    settleMs = 8000,
   } = {}) {
     this.renderer = renderer;
     this.maxPixelRatio = maxPixelRatio;
@@ -39,6 +46,7 @@ export class AdaptiveResolution {
     this.sampleFrames = sampleFrames;
     this.slowFrameMs = slowFrameMs;
     this.fastFrameMs = fastFrameMs;
+    this.settleMs = settleMs;
     this.pixelRatio = maxPixelRatio;
     this.frames = 0;
     this.totalMs = 0;
@@ -61,11 +69,31 @@ export class AdaptiveResolution {
     return true;
   }
 
+  resetSamples() {
+    this.frames = 0;
+    this.totalMs = 0;
+    this.fastWindows = 0;
+  }
+
+  setCeiling(max) {
+    if (max === this.maxPixelRatio) return;
+    this.maxPixelRatio = Math.max(this.minPixelRatio, max);
+    this.resetSamples();
+    this.apply(this.pixelRatio);
+  }
+
   sample(frameMs) {
-    // Background tabs and debugger pauses are not GPU performance samples.
-    if (!Number.isFinite(frameMs) || frameMs <= 0 || frameMs > 100) return false;
+    // The room lifecycle discards the first frame after a pause. A long
+    // frame while the room is running is evidence of a stall, not a pause.
+    if (!Number.isFinite(frameMs) || frameMs <= 0) return false;
+    // Building the world stalls frames whatever the resolution is, so long
+    // frames in the first seconds say nothing about the GPU.
+    if (this.settleMs > 0) {
+      this.settleMs -= frameMs;
+      if (frameMs > 100) return false;
+    }
     this.frames += 1;
-    this.totalMs += frameMs;
+    this.totalMs += Math.min(frameMs, 150);
     if (this.frames < this.sampleFrames) return false;
 
     const average = this.totalMs / this.frames;

@@ -9,16 +9,20 @@
  * colour system remains the single source of daylight.
  */
 
-/** A phone gets a useful shadow map without spending four desktop maps. */
+/**
+ * A phone gets a useful shadow map without spending four desktop maps.
+ *
+ * The map covers 230 m whatever the window is, so window size says nothing
+ * about how many texels the ground needs. A 1080p monitor used to be handed
+ * the phone's map (22 cm per texel) for having too many pixels.
+ */
 export function shadowMapSizeFor({
-  width = 1,
-  height = 1,
   deviceMemory = 8,
   coarsePointer = false,
+  detailPreview = false,
 } = {}) {
-  const pixels = Math.max(1, width) * Math.max(1, height);
-  if (deviceMemory <= 4 || coarsePointer || pixels > 1_500_000) return 1024;
-  return 2048;
+  if (deviceMemory <= 4 || coarsePointer) return 1024;
+  return detailPreview && deviceMemory >= 8 ? 4096 : 2048;
 }
 
 /**
@@ -36,16 +40,32 @@ export function sunVector(altDeg, azDeg, radius = 180) {
   };
 }
 
-/** Opaque visible meshes cast; glass and invisible interaction solids do not. */
-export function enableShadowCasters(roots = []) {
+/** How high a mesh reaches in the world, in metres. */
+function worldTop(THREE, obj) {
+  if (obj.isInstancedMesh) obj.computeBoundingBox();
+  else if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+  const box = obj.isInstancedMesh ? obj.boundingBox : obj.geometry.boundingBox;
+  return new THREE.Box3().copy(box).applyMatrix4(obj.matrixWorld).max.y;
+}
+
+/**
+ * Opaque visible meshes cast; glass and invisible interaction solids do not.
+ *
+ * Neither does the ground. Shadows land on one plane, and a slab lying in
+ * that plane can only shade itself: that is the striped paving, at every
+ * hour and worst on a phone's coarse map. No bias cures it at a low sun
+ * without lifting real shadows off their feet, so the slab stays out.
+ */
+export function enableShadowCasters(THREE, roots = [], floor = -Infinity) {
   let count = 0;
   for (const root of roots.filter(Boolean)) {
+    root.updateWorldMatrix?.(true, true);
     root.traverse?.((obj) => {
       if (!obj?.isMesh || obj.visible === false) return;
       const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
       const opaque = materials.some((m) => m && m.visible !== false &&
         (!m.transparent || (m.opacity ?? 1) >= 0.85));
-      if (!opaque) return;
+      if (!opaque || worldTop(THREE, obj) <= floor) return;
       obj.castShadow = true;
       count += 1;
     });
@@ -55,10 +75,9 @@ export function enableShadowCasters(roots = []) {
 
 export function buildWorldLighting(THREE, renderer, scene, {
   roots = [],
-  width = 1,
-  height = 1,
   deviceMemory = 8,
   coarsePointer = false,
+  detailPreview = false,
   groundY = 0.06,
 } = {}) {
   renderer.shadowMap.enabled = true;
@@ -67,7 +86,8 @@ export function buildWorldLighting(THREE, renderer, scene, {
   const sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.name = 'real-sun-shadow';
   sun.castShadow = true;
-  const mapSize = shadowMapSizeFor({ width, height, deviceMemory, coarsePointer });
+  const mapSize = Math.min(renderer.capabilities?.maxTextureSize ?? 4096,
+    shadowMapSizeFor({ deviceMemory, coarsePointer, detailPreview }));
   sun.shadow.mapSize.set(mapSize, mapSize);
   sun.shadow.camera.left = -115;
   sun.shadow.camera.right = 115;
@@ -100,7 +120,7 @@ export function buildWorldLighting(THREE, renderer, scene, {
   receiver.renderOrder = 4;
   scene.add(receiver);
 
-  const casterCount = enableShadowCasters(roots);
+  const casterCount = enableShadowCasters(THREE, roots, receiver.position.y + 0.1);
 
   const setSun = ({ alt = -18, az = 0 } = {}) => {
     const daylight = Math.max(0, Math.min(1, (alt + 1) / 18));

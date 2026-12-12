@@ -35,7 +35,7 @@ import { setupSunStudy } from './sun-study.js';
 // the desk can be painted without the room's megabyte of 3D code. The
 // room imports the same words and the same data — one source of truth.
 import {
-  I18N, LANG, setLang, t, PROJECTS, CITIES, OK_CODE,
+  I18N, LANG, setLang, t, t as say, PROJECTS, CITIES, OK_CODE,
   THEMES, CURRENT_THEME, setTheme, themeColors,
 } from './common.js';
 import {
@@ -571,7 +571,11 @@ const HAS_ROOM = (() => {
 // 4.67 (2026-12-09) the host desk can read today's agenda and the travel
 //                  still ahead. The day stays on the desk machine. A guest
 //                  does not see the section and does not fetch it.
-const NON_VERSION = '4.67';
+// 4.68 (2026-12-13) the host desk reads its own systems: air, flood level,
+//                  markets and the latest episode, each with its source and
+//                  its time. The room stops drawing when it is not on
+//                  screen. The paving no longer stripes itself with false shadow.
+const NON_VERSION = '4.68';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -811,17 +815,17 @@ LOOK.pitch = camera.rotation.x;
 // notice that says why there is no room.
 let renderer = null;
 let RENDER_QUALITY = null;
+const detailPreview = new URLSearchParams(location.search).get('quality') === 'detail';
+const screenRatio = (width = innerWidth, height = innerHeight) => preferredPixelRatio({
+  devicePixelRatio: window.devicePixelRatio, width, height,
+  deviceMemory: navigator.deviceMemory,
+  coarsePointer: matchMedia('(pointer: coarse)').matches, detailPreview,
+});
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   RENDER_QUALITY = new AdaptiveResolution(renderer, {
-    maxPixelRatio: preferredPixelRatio({
-      devicePixelRatio: window.devicePixelRatio,
-      width: window.innerWidth,
-      height: window.innerHeight,
-      deviceMemory: navigator.deviceMemory,
-      coarsePointer: window.matchMedia('(pointer: coarse)').matches,
-    }),
+    maxPixelRatio: screenRatio(),
   });
   window.__renderQuality = RENDER_QUALITY;
   // The renderer and the scene are verification handles: the shadow
@@ -1402,10 +1406,9 @@ WORLD_LIGHTING = buildWorldLighting(THREE, renderer, scene, {
     FALLINGWATER?.group, YARD?.group, TRUCK_BUILD?.group, PROPS?.group,
     ARCADE?.group,
   ],
-  width: window.innerWidth,
-  height: window.innerHeight,
   deviceMemory: navigator.deviceMemory,
   coarsePointer: window.matchMedia('(pointer: coarse)').matches,
+  detailPreview,
 });
 window.__worldLighting = WORLD_LIGHTING;
 
@@ -2572,22 +2575,10 @@ async function fetchDailyBrief() {
     });
     if (Object.keys(stocks).length) window.__brief.stocks = stocks;
 
-    // GISTDA PM2.5 — overrides Open-Meteo AQI if available (Thai gov source, more accurate)
+    // A particulate concentration and a US AQI are different measurements.
+    // Keep independent provenance regardless of which request resolves first.
     if (d.pm25_bkk != null || d.pm25_phuket != null) {
-      const pm25 = d.pm25_bkk;
-      const pm25Level = pm25 == null ? '—'
-        : pm25 <= 12   ? 'good'
-        : pm25 <= 35.4 ? 'moderate'
-        : pm25 <= 55.4 ? 'sensitive'
-        : pm25 <= 150.4 ? 'unhealthy'
-        : 'hazardous';
-      // Supplement existing aqi object with GISTDA pm25 (preserves AQI number from Open-Meteo)
-      window.__brief.aqi = Object.assign(window.__brief.aqi || {}, {
-        pm25,
-        pm25_phuket: d.pm25_phuket,
-        level: pm25Level,
-        source: 'gistda',
-      });
+      window.__brief.pm25 = { bkk: d.pm25_bkk, phuket: d.pm25_phuket };
     }
 
     // Crypto — same Worker payload. This used to hit coingecko directly
@@ -4000,6 +3991,7 @@ let viewportRAF = 0;
 function syncRendererSize(force = false) {
   const width = Math.max(1, Math.round(window.innerWidth));
   const height = Math.max(1, Math.round(window.innerHeight));
+  RENDER_QUALITY?.setCeiling(screenRatio(width, height));
   if (!force && width === viewportWidth && height === viewportHeight) return;
   viewportWidth = width;
   viewportHeight = height;
@@ -5611,22 +5603,51 @@ window.addEventListener('keydown', (e) => {
 // will be, and never sees a half-built one either.
 
 // ── Plan ↔ Room smooth transition ───────────────────────────
-// Wrap setView so it crossfades instead of snapping.
+// Commit the selected surface immediately. A delayed Room callback can
+// resurrect an abandoned transition after the user switches again.
 const _origSetView = setView;
 window.setView = function(v) {
-  const planEl = document.getElementById('plan');
-  if (v === 'room' && planEl && document.body.dataset.view === 'plan') {
-    planEl.classList.add('view-leaving');
-    setTimeout(() => { _origSetView(v); planEl.classList.remove('view-leaving'); }, 280);
-  } else {
-    _origSetView(v);
-  }
+  _origSetView(v);
   // The board is measured in the desk, so it is fitted when the desk
   // arrives — not only when it is painted.
   if (v === 'plan') requestAnimationFrame(fitFleetColumns);
 };
 const startTime = performance.now();
 let lastFrameTime = startTime;
+let roomFrame = 0;
+let firstRoomFrame = true;
+// The architectural view is visible behind the first-run sign.
+const roomVisible = () => document.body.dataset.view === 'room' && !document.hidden;
+
+function syncRoomLoop() {
+  if (renderer && roomVisible()) {
+    if (!roomFrame) {
+      lastFrameTime = performance.now();
+      firstRoomFrame = true;
+      RENDER_QUALITY.resetSamples();
+      roomFrame = requestAnimationFrame(animate);
+    }
+  } else if (roomFrame) {
+    cancelAnimationFrame(roomFrame);
+    roomFrame = 0;
+  }
+}
+
+// The IOC wall's signal has its own clock. It used to borrow the room's,
+// so parking the room behind the wall froze the television too.
+let crtFrame = 0;
+let crtLast = 0;
+function tickCrt(now) {
+  const open = document.body.dataset.view === 'ioc' && !document.hidden;
+  crtFrame = open ? requestAnimationFrame(tickCrt) : 0;
+  drawCrt(crtLast ? Math.min((now - crtLast) / 1000, 0.05) : 0);
+  crtLast = open ? now : 0;
+}
+function syncCrt() {
+  if (!crtFrame && document.body.dataset.view === 'ioc' && !document.hidden) {
+    crtFrame = requestAnimationFrame(tickCrt);
+  }
+}
 let sceneLive = false;   // the room's first frame has been drawn
 document.querySelector('.veil').classList.add('gone');
 setTimeout(() => {
@@ -5855,12 +5876,15 @@ function updateDolly() {
   window.__closeCommandPalette = closePalette;
 })();
 
+// `t` is elapsed time in here, so labels are translated with `say`.
 function animate() {
-  requestAnimationFrame(animate);
+  roomFrame = 0;
+  if (!roomVisible()) return;
+  roomFrame = requestAnimationFrame(animate);
   const frameNow = performance.now();
   const rawFrameMs = frameNow - lastFrameTime;
   lastFrameTime = frameNow;
-  const dtFrame = Math.min(Math.max(rawFrameMs / 1000, 1 / 240), 0.05);
+  const dtFrame = firstRoomFrame ? 0 : Math.min(Math.max(rawFrameMs / 1000, 1 / 240), 0.05);
   const frameScale = dtFrame * 60;
   const t = (frameNow - startTime) / 1000;
   const fadeT = Math.min(t / 3.5, 1);
@@ -5979,7 +6003,7 @@ function animate() {
         } else {
           const eyebrowKey = { bookshelf: 'cv_eyebrow', pedestal: 'li_eyebrow', coffee: 'contact_eyebrow' }[ud.key];
           const titleKey   = { bookshelf: 'cv_title',   pedestal: 'li_title',   coffee: 'contact_title'   }[ud.key];
-          tip.innerHTML = `${t(eyebrowKey)}<span class="url">${t(titleKey).toLowerCase()}</span>`;
+          tip.innerHTML = `${say(eyebrowKey)}<span class="url">${say(titleKey).toLowerCase()}</span>`;
         }
       } else if (ud.kind === 'city') {
         ud.lines.forEach(l => l.material = matHover);
@@ -5992,7 +6016,7 @@ function animate() {
         tip.innerHTML = `${CURRENT_THEME === 'dark' ? '☼' : '☾'}  CHANDELIER<span class="url">tap to switch theme · ${CURRENT_THEME === 'dark' ? 'dark' : 'light'}</span>`;
       } else if (ud.kind === 'record') {
         ud.lines.forEach(l => l.material = matHover);
-        tip.innerHTML = `◯ MUSIC<span class="url">${t('music_count')}</span>`;
+        tip.innerHTML = `◯ MUSIC<span class="url">${say('music_count')}</span>`;
       } else if (ud.kind === 'badge') {
         ud.lines.forEach(l => l.material = matHover);
         tip.innerHTML = `${ud.badge.label}<span class="url">${ud.badge.sub.toLowerCase()}</span>`;
@@ -6115,10 +6139,6 @@ function animate() {
     drawCvOverlay();
     drawMirrors();
   }
-  // The signal on the IOC wall. It runs whether or not anyone is looking,
-  // but it is only drawn while the wall is on screen.
-  drawCrt(dtLook);
-
   // The sky and the ground are places, not modes: how much of each you
   // see comes from nothing but where you are looking. Look up — stars.
   // Look down — the map of where you stand. Look back — the room.
@@ -6259,7 +6279,8 @@ function animate() {
   // The room is on the screen now — reveal the canvas. Done once: the
   // class stays for the life of the page.
   if (!sceneLive) { sceneLive = true; document.body.classList.add('scene-live'); }
-  RENDER_QUALITY.sample(rawFrameMs);
+  if (!firstRoomFrame) RENDER_QUALITY.sample(rawFrameMs);
+  firstRoomFrame = false;
 }
 // Do not execute the render loop while this module is still initializing.
 // The world is intentionally assembled below this point; starting immediately
@@ -6270,7 +6291,19 @@ function animate() {
 // And there is no loop at all without a renderer: there is no room to
 // animate, and a loop that spends a frame doing nothing is a loop that
 // takes the reader's battery for a picture that is not there.
-if (renderer) requestAnimationFrame(animate);
+new MutationObserver(syncCrt).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+document.addEventListener('visibilitychange', syncCrt);
+syncCrt();
+if (renderer) {
+  new MutationObserver(syncRoomLoop).observe(document.body, {
+    attributes: true, attributeFilter: ['data-view', 'data-door'],
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && document.body.dataset.view === 'room') window.__clearWorldInput?.();
+    syncRoomLoop();
+  });
+  syncRoomLoop();
+}
 
 // ════════════════════════════════════════════════════════
 // OFFBOARD RITUAL
@@ -8127,18 +8160,23 @@ if (WEBGL_OK && SITE.length > 1) {
 
 // Leaving the 3D surface suspends every locomotion owner. The plan is an
 // operating surface, not a world that keeps walking or driving behind it.
-window.__suspendWorldMechanics = () => {
-  WALK.uiSuspended = true;
-  window.__cancelTravel?.();
-  endDolly();
-  if (DRIVE.active) exitTruck();
-  setWalk(false);
+// Let go of everything held. A hidden tab needs only this: a trip already
+// under way finishes on return instead of dropping its passenger halfway.
+window.__clearWorldInput = () => {
   WALK.keys.clear();
   WALK.stick = null;
   LOOK.setTurnRate(0);
   mouseDrag = null;
   touchAnchor = null;
   window.__dragActive = false;
+};
+window.__suspendWorldMechanics = () => {
+  WALK.uiSuspended = true;
+  window.__cancelTravel?.();
+  endDolly();
+  if (DRIVE.active) exitTruck();
+  setWalk(false);
+  window.__clearWorldInput();
 };
 
 // Full mouse-look while the pointer is locked. Without the lock the

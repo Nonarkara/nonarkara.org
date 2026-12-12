@@ -89,6 +89,10 @@ export const MODE = (() => {
 
 export const ASK = !VIEW && !MODE;
 
+// Allow the plain desk to paint its public source links without waiting
+// for the room module to finish. This is presentation, not authentication.
+if (MODE) document.body.dataset.mode = MODE;
+
 if (ASK) {
   try {
     document.body.dataset.door = 'open';

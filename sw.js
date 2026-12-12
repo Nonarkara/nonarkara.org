@@ -6,7 +6,7 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-12-09-v4.67';
+const CACHE_VERSION = 'non-2026-12-12-v4.68';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -14,6 +14,7 @@ const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const CODE = new Set([
   '/', '/index.html', '/mixedtape',
   '/styles.css', '/app.js', '/boot.js', '/desk.js', '/agenda.js', '/agenda-model.js', '/common.js', '/discover.js', '/sky.js', '/ground.js',
+  '/desk-signals.js',                  // public desk signals, not their live response
   '/entrance.css',                    // the door's own type and colour — it is not in styles.css
   '/vendor-three-0.160.0.js',         // pinned by name, but still the app's own code
   '/vendor-qrcode-1.4.4.js',          // the contact card's QR; self-hosted, see index.html
@@ -60,6 +61,7 @@ const SHELL = [
   '/app.js',                        // v2: extracted from inline
   '/boot.js',                       // the theme and the view, before the first paint
   '/desk.js',                       // the NON OS as a document — no 3D code
+  '/desk-signals.js',               // host summary and offline states
   '/common.js',                     // the words, the data, the theme
   '/render-quality.js',             // adaptive DPR + frame pacing
   '/world-lighting.js',              // real sun position + adaptive soft shadows
