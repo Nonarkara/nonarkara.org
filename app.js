@@ -575,7 +575,10 @@ const HAS_ROOM = (() => {
 //                  markets and the latest episode, each with its source and
 //                  its time. The room stops drawing when it is not on
 //                  screen. The paving no longer stripes itself with false shadow.
-const NON_VERSION = '4.68';
+// 4.69 (2026-12-13) every tile on the IOC wall shows its own system. They
+//                  shared eight pictures, some of them blank; the wall now
+//                  says what day its stills were taken.
+const NON_VERSION = '4.69';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by

@@ -16,7 +16,7 @@
 // room that share a page should not have to share a module.
 
 import { t, setLang, CITIES, PROJECTS, OK_CODE } from './common.js';
-import { IOC, IOC_COUNT } from './ioc.js';
+import { IOC, IOC_CAPTURED, IOC_COUNT } from './ioc.js';
 import './desk-signals.js';
 
 // ── A desk named in the URL opens NOW ──────────────────────────
@@ -88,7 +88,11 @@ if (iocGrid) {
     frag.appendChild(a);
   }
   iocGrid.appendChild(frag);
-  if (iocCount) iocCount.textContent = `${IOC_COUNT} SYSTEMS`;
+  iocCount?.replaceChildren(...[`${IOC_COUNT} SYSTEMS ·\u00a0`, `STILLS ${IOC_CAPTURED}`].map((text) => {
+    const part = document.createElement('span');      // breaks between the two, never in the date
+    part.textContent = text;
+    return part;
+  }));
 }
 
 // ── Paint the desk ────────────────────────────────────────

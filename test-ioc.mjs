@@ -1,8 +1,9 @@
 // Self-check for the IOC wall: the list is complete, the addresses are
 // real, and the grid divides. `node test-ioc.mjs`
 import assert from 'node:assert';
-import { existsSync } from 'node:fs';
-import { IOC, IOC_COUNT, IOC_COLUMNS } from './ioc.js';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { IOC, IOC_CAPTURED, IOC_COUNT, IOC_COLUMNS } from './ioc.js';
 
 // ── The wall is a wall ─────────────────────────────────────
 {
@@ -56,10 +57,20 @@ import { IOC, IOC_COUNT, IOC_COLUMNS } from './ioc.js';
   assert(IOC_COLUMNS >= 2 && IOC_COLUMNS <= 5, 'and the column count is sane');
 }
 
-// ── The screenshots are few, so the wall loads fast ───────
+// ── Every system wears its own face ───────────────────────
 {
-  const shots = new Set(IOC.map(s => s.shot));
-  assert(shots.size <= 10, `${shots.size} photographs for ${IOC.length} systems`);
+  const faces = new Map();
+  for (const s of IOC) {
+    const bytes = readFileSync(s.shot);
+    const face = createHash('sha256').update(bytes).digest('hex');
+    assert(!faces.has(face), `${s.code} shows the picture of ${faces.get(face)}`);
+    faces.set(face, s.code);
+    // A blank is under 1 KB and the old "initialising" screen was 8 KB. This
+    // is a floor, not a judge: look at the pictures after taking them.
+    assert(bytes.length > 9000, `${s.code} is a blank (${bytes.length} bytes)`);
+    assert(bytes.length < 120_000, `${s.code} is too heavy for a tile`);
+  }
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(IOC_CAPTURED), 'the wall says when its stills were taken');
 }
 
 console.log(`ioc: all checks passed · ${IOC.length} systems · ${IOC_COLUMNS} columns · `

@@ -86,3 +86,8 @@
 ## 2026-12-13 · A capped list cannot answer "worst in 24 hours"
 - **What went wrong:** `/api/alerts` returns the newest 100 rows. In a real flood that is less than a day, so an older level 5 would drop out and a level 4 would be called the highest.
 - **Correct behaviour:** ask for enough rows, and when every row returned is recent, say "recent alert" instead of "highest in 24 h".
+
+## 2026-12-13 · Twenty systems wore eight pictures
+- **What went wrong:** the IOC wall gave each family of systems one shared photograph. Four cities showed the same one and seven tiles were blank white. `test-ioc.mjs` enforced it: it required ten pictures or fewer, and only checked that each file existed.
+- **Correct behaviour:** one capture per system, from its own address (`scripts/msh/ioc-captures.mjs`), with the date on the wall. The test fails on shared or blank files. Look at every picture: a page can answer 200 and show a loading screen, a welcome window, or somebody's name in the footer.
+- **How to recognise:** a test that limits how many images are used, or a comment explaining why a wrong picture is honest.
