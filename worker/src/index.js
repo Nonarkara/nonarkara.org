@@ -19,6 +19,8 @@
 // A domain must fail FAIL_STRIKES consecutive probes before it alerts, so
 // a single blip never wakes anyone.
 
+import { refreshSignals, signalSnapshot } from './signals.js';
+
 const ACTIVE = [
   "nonarkara.org",
   "ninja.nonarkara.org",
@@ -361,6 +363,9 @@ export function keyOk(req, url, secret) {
 export default {
   // ── Scheduled handler (cron */5) ────────────────────────────
   async scheduled(_event, env, ctx) {
+    // First, and finished first: the fleet probe opens dozens of connections,
+    // and a signal queued behind a hanging host would time out for it.
+    await refreshSignals(env).catch(() => {});
     const { sites } = await snapshot();
     const fleet = await loadFleet(env);
     const alerts = foldRound(fleet, sites);
@@ -384,6 +389,12 @@ export default {
 
     if (req.method === "OPTIONS") {
       return new Response(null, { headers: corsHeaders });
+    }
+
+    if (url.pathname === '/signals/v1') {
+      const headers = { ...corsHeaders, 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+      if (req.method !== 'GET') return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET' } });
+      return new Response(JSON.stringify(await signalSnapshot(env)), { headers });
     }
 
     if (url.pathname === "/now") {
