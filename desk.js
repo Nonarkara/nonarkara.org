@@ -15,9 +15,11 @@
 // listens for 'desk:open' and opens the right thing. A document and a
 // room that share a page should not have to share a module.
 
-import { t, setLang, CITIES, PROJECTS, OK_CODE } from './common.js';
+import { t, setLang, I18N, LANG, setTheme, CURRENT_THEME, CITIES, PROJECTS, OK_CODE } from './common.js';
+import { openUrlModal } from './desk-actions.js';
 import { IOC, IOC_CAPTURED, IOC_COUNT } from './ioc.js';
 import './desk-signals.js';
+import './focus-ui.js';
 
 // ── A desk named in the URL opens NOW ──────────────────────────
 //
@@ -136,7 +138,7 @@ function _renderPlanBody() {
   planProjEl.querySelectorAll('.plan-cell').forEach(btn => {
     btn.addEventListener('click', () => {
       const p = PROJECTS.find(x => x.code === btn.dataset.code);
-      if (p) askRoom({ kind: 'url', code: p.code, title: p.title, url: p.url });
+      if (p) openUrlModal(p.code, p.title, p.url);
     });
   });
 
@@ -472,3 +474,43 @@ function bootAgenda() {
   } catch (_) { /* no desk yet */ }
 }
 bootAgenda();
+
+function paintLanguage() {
+  document.body.dataset.lang = LANG;
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    const html = I18N[LANG][key + '_html'] || I18N.en[key + '_html'];
+    if (html) el.innerHTML = html;
+    else el.textContent = t(key);
+  });
+  document.querySelectorAll('#lang button[data-l], #plan-lang button[data-l]').forEach(btn => {
+    const active = btn.dataset.l === LANG;
+    btn.classList.toggle('on', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  renderPlan();
+}
+for (const button of document.querySelectorAll('#lang button[data-l], #plan-lang button[data-l]')) {
+  button.addEventListener('click', () => {
+    setLang(button.dataset.l);
+    try { localStorage.setItem('nonarkara.lang', LANG); } catch {}
+    paintLanguage();
+  });
+}
+paintLanguage();
+
+function paintDeskTheme() {
+  const badge = document.getElementById('os-r-theme');
+  if (badge) badge.textContent = CURRENT_THEME.toUpperCase();
+  document.getElementById('theme-color-meta')?.setAttribute('content', CURRENT_THEME === 'dark' ? '#000000' : '#f5f5f0');
+}
+for (const id of ['plan-theme', 'hud-theme']) {
+  document.getElementById(id)?.addEventListener('click', () => {
+    setTheme(CURRENT_THEME === 'dark' ? 'light' : 'dark');
+    try { localStorage.setItem('nonarkara.theme', CURRENT_THEME); } catch {}
+    paintDeskTheme();
+    document.dispatchEvent(new Event('desk:theme'));
+  });
+}
+paintDeskTheme();

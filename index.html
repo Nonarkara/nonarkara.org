@@ -87,6 +87,7 @@
     window.addEventListener('load', () => {
       setTimeout(async () => {
         try {
+          await window.__nonEntryReady;
           const r = await fetch('/version.json', { cache: 'no-store' });
           if (!r.ok) return;
           // The site has no 404s: every path that does not exist answers
@@ -176,7 +177,6 @@
        Byte-identical to jsDelivr's qrcode-generator@1.4.4, same SRI. -->
   <script src="vendor-qrcode-1.4.4.js"
           integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz"></script>
-  <link rel="modulepreload" href="./vendor-three-0.160.0.js"/>
   <!-- The first module, and the desk's words and data, are fetched with
        the page, not after it: a module's imports are only discovered once
        the module itself has been parsed, so without this the theme was
@@ -619,6 +619,8 @@
         <!-- The room is the one action this desk is for, so it sits in the
              bar rather than at the end of a 3,800px scroll. -->
         <button id="plan-room" class="head-room" aria-label="Enter 3D room" data-i18n="plan_room">▦  ENTER ROOM</button>
+        <a id="plan-full-desk" href="?host&amp;view=plan" data-i18n="desk_full" hidden>Full desk</a>
+        <span id="plan-room-status" class="os-lbl" role="status" hidden></span>
       </div>
     </header>
 
@@ -905,7 +907,7 @@
        named in the URL must not wait for a 3D world to be assembled: the
        desk is a document, and the room is a room. -->
   <script type="module" src="desk.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="entry.js"></script>
 
 </body>
 </html>

@@ -13,19 +13,35 @@ const copy = {
   en: {
     empty: 'No reading available', offline: 'Offline', stale: 'Stale', loading: 'Checking…',
     spotify: 'Listen on Spotify', listen: 'Listen', podcast: 'Podcast',
-    none: 'No new water-level alert in 24 h', forecast: 'Rising-water forecasts active', worst: 'highest alert in 24 h', recent: 'recent alert', sensor: 'sensor signal, not an official warning', delayed: 'delayed',
+    none: 'No new water-level alert in 24 h', forecast: 'Rising-water forecasts active', unknown: '24-hour coverage incomplete', last: 'Last available', worst: 'highest alert in 24 h', recent: 'recent alert', sensor: 'sensor signal, not an official warning', delayed: 'delayed',
   },
   th: {
     empty: 'ไม่มีข้อมูล', offline: 'ออฟไลน์', stale: 'ข้อมูลเก่า', loading: 'กำลังตรวจสอบ…',
     spotify: 'ฟังบน Spotify', listen: 'ฟัง', podcast: 'พอดแคสต์',
-    none: 'ไม่มีการแจ้งเตือนระดับน้ำใหม่ใน 24 ชม.', forecast: 'มีการคาดการณ์น้ำขึ้น', worst: 'ระดับสูงสุดใน 24 ชม.', recent: 'การแจ้งเตือนล่าสุด', sensor: 'สัญญาณจากเซ็นเซอร์ ไม่ใช่ประกาศราชการ', delayed: 'ราคาล่าช้า',
+    none: 'ไม่มีการแจ้งเตือนระดับน้ำใหม่ใน 24 ชม.', forecast: 'มีการคาดการณ์น้ำขึ้น', unknown: 'ข้อมูลไม่ครบ 24 ชม.', last: 'ข้อมูลล่าสุดที่มี', worst: 'ระดับสูงสุดใน 24 ชม.', recent: 'การแจ้งเตือนล่าสุด', sensor: 'สัญญาณจากเซ็นเซอร์ ไม่ใช่ประกาศราชการ', delayed: 'ราคาล่าช้า',
   },
   zh: {
     empty: '暂无数据', offline: '离线', stale: '数据过期', loading: '正在检查…',
     spotify: '在 Spotify 收听', listen: '收听', podcast: '播客',
-    none: '24 小时内无新水位警报', forecast: '有水位上涨预测', worst: '24 小时内最高警报', recent: '近期警报', sensor: '传感器信号，非官方预警', delayed: '延迟行情',
+    none: '24 小时内无新水位警报', forecast: '有水位上涨预测', unknown: '24 小时数据不完整', last: '上次可用数据', worst: '24 小时内最高警报', recent: '近期警报', sensor: '传感器信号，非官方预警', delayed: '延迟行情',
   },
 };
+const text = (s) => typeof s === 'string' && !!s.trim() && s.length <= 256;
+const stamp = (v) => Number.isSafeInteger(v) && v > 0 && v <= 8.64e15;
+function validRow(row) {
+  if (!row || !['fresh', 'stale'].includes(row.state) || !stamp(row.expiresAt)) return false;
+  const d = row.data;
+  if (!d) return false;
+  if (row.id === 'air') return text(d.title) && text(d.provider) && d.unit === 'µg/m³'
+    && stamp(d.observedAt) && Number.isFinite(d.value) && d.value >= 0;
+  if (row.id === 'flood') return stamp(d.observedAt)
+    && (d.none === true || d.forecast === true || d.coverageUnknown === true || (stamp(d.raisedAt) && text(d.title)));
+  if (row.id === 'markets') return stamp(d.observedAt) && text(d.provider)
+    && Array.isArray(d.moves) && d.moves.length > 0 && d.moves.length <= 5
+    && d.moves.every(m => typeof m?.symbol === 'string' && /^[A-Z0-9.^-]{1,12}$/.test(m.symbol)
+      && Number.isFinite(m.changePct));
+  return stamp(d.publishedAt) && text(d.title) && text(d.show);
+}
 const root = document.getElementById('os-updates');
 if (root) setup(root);
 
@@ -77,21 +93,23 @@ function setup(root) {
       // A flood line is dated by when the alert was raised, not by when the
       // feed last answered: an old alert must look old.
       const time = data?.raisedAt ?? data?.observedAt ?? data?.publishedAt;
-      const local = (LANG === 'th' && data?.titleTh) || data?.title;
+      const thaiTitle = LANG === 'th' && text(data?.titleTh);
+      const local = thaiTitle ? data.titleTh : data?.title;
       node.a.href = spotify || audio || sources[id][1];
       node.source.textContent = !podcast ? sources[id][0] : spotify ? say.spotify : audio ? say.listen : say.podcast;
       node.title.textContent = !data ? (offline ? say.offline : checked ? say.empty : say.loading)
         : id === 'air' ? `PM2.5 ${data.value} µg/m³ · ${local}`
         : id === 'markets' ? data.moves.map(m => `${m.symbol} ${m.changePct > 0 ? '+' : m.changePct < 0 ? '−' : ''}${Math.abs(m.changePct).toFixed(1)}%`).join(' · ')
-        : data.none ? say.none : data.forecast ? say.forecast : local;
+        : data.none ? say.none : data.forecast ? say.forecast : data.coverageUnknown ? say.unknown : local;
       // Station names and episode titles arrive in English on every desk.
-      node.title.lang = data && local && !(LANG === 'th' && data.titleTh) && id !== 'markets' ? 'en' : '';
+      node.title.lang = data && local && !thaiTitle && id !== 'markets' ? 'en' : '';
       if (!node.title.lang) node.title.removeAttribute('lang');
       node.meta.textContent = data ? [
         data.raisedAt ? (data.partial ? say.recent : say.worst) : '',
         data.show || (id === 'markets' ? `${data.provider}, ${say.delayed}` : id === 'flood' ? say.sensor : data.provider),
         Number.isFinite(time) ? `${format.format(time)} ICT` : '',
         row.state === 'stale' || row.expiresAt <= Date.now() ? say.stale : '',
+        row.fallback ? say.last : '',
         offline ? say.offline : '',
       ].filter(Boolean).join(' · ') : '';
     }
@@ -114,12 +132,17 @@ function setup(root) {
       if (!response.ok) throw Error('unavailable');
       const body = await response.json();
       if (body.version !== 1 || !Array.isArray(body.rows)) throw Error('unsupported version');
-      records = new Map(body.rows.filter(row => items.has(row?.id)).map(row => [row.id, row]));
+      const received = new Map(body.rows.filter(row => items.has(row?.id) && validRow(row)).map(row => [row.id, row]));
+      for (const [id, previous] of records) {
+        if (!received.has(id)) received.set(id, { ...previous, fallback: true });
+      }
+      records = received;
       offline = false;
       nextCheck = Date.now() + 5 * 60_000;
     } catch {
-      if (!visible()) return;
+      if (controller.signal.aborted && controller.signal.reason !== 'timeout') return;
       offline = !navigator.onLine;
+      records = new Map([...records].map(([id, row]) => [id, { ...row, fallback: true }]));
       nextCheck = Date.now() + 60_000;
     } finally {
       clearTimeout(timer);

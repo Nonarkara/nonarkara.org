@@ -81,6 +81,9 @@ export const I18N = {
     os_theme:        'theme',
     os_signals:      'signals · markets + weather',
     os_updates: 'From your systems', os_other_podcasts: 'Other podcasts',
+    desk_full: 'Full desk', desk_extra: 'This tool is available on the full desk.',
+    desk_fleet: 'Fleet status in full desk',
+    desk_room_offline: 'Open the room online once before using it offline.',
     ground_hint:     'look down',
     ground_exit:     'back up',
     ground_label:    'the ground',
@@ -200,6 +203,9 @@ export const I18N = {
     os_theme:        'ธีม',
     os_signals:      'สัญญาณ · ตลาด + อากาศ',
     os_updates: 'อัปเดตจากระบบของคุณ', os_other_podcasts: 'พอดแคสต์อื่น',
+    desk_full: 'เดสก์แบบเต็ม', desk_extra: 'เครื่องมือนี้อยู่ในเดสก์แบบเต็ม',
+    desk_fleet: 'ดูสถานะระบบในเดสก์แบบเต็ม',
+    desk_room_offline: 'เปิดห้องขณะออนไลน์หนึ่งครั้งก่อนใช้งานออฟไลน์',
     ground_hint:     'ก้มดูพื้น',
     ground_exit:     'กลับขึ้นมา',
     ground_label:    'พื้นดิน',
@@ -319,6 +325,9 @@ export const I18N = {
     os_theme:        '主题',
     os_signals:      '信号 · 市场与天气',
     os_updates: '系统动态', os_other_podcasts: '其他播客',
+    desk_full: '完整桌面', desk_extra: '此工具可在完整桌面使用。',
+    desk_fleet: '在完整桌面查看系统状态',
+    desk_room_offline: '请先在线打开一次房间，再离线使用。',
     ground_hint:     '低头看',
     ground_exit:     '回到室内',
     ground_label:    '地面',
@@ -398,7 +407,12 @@ export const I18N = {
   },
 };
 
-export let LANG = localStorage.getItem('nonarkara.lang') || 'en';
+export let LANG = (() => {
+  try {
+    const saved = localStorage.getItem('nonarkara.lang');
+    return Object.hasOwn(I18N, saved) ? saved : 'en';
+  } catch { return 'en'; }
+})();
 if (!I18N[LANG]) LANG = 'en';
 export const t = (k) => (I18N[LANG][k] || I18N.en[k] || k);
 

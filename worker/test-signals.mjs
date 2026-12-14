@@ -38,8 +38,19 @@ assert.equal(level.observedAt, Date.parse('2026-12-12T11:50:00Z'), 'dated by the
 assert.equal(level.partial, false);
 assert.equal(flood(alert('wl_level', '2026-12-12T09:00:00Z')).partial, true, 'a cut list cannot claim the worst of the day');
 assert.equal(flood(old).none, true, 'a day-old alert is not news');
+const upcoming = alert('wl_level', '2026-12-13T12:00:00Z', 9);
+assert.equal(flood(upcoming, old).raisedAt, undefined, 'a future level cannot be the worst past event');
+assert.equal(flood(upcoming, old).coverageUnknown, true, 'discarding a future event is not an all-clear');
+assert.equal(flood(alert('wl_level', '2026-12-11T12:00:00Z')).none, true, 'the lower boundary is exclusive');
+assert.equal(flood(alert('wl_level', '2026-12-12T12:00:00Z')).raisedAt,
+  Date.parse('2026-12-12T12:00:00Z'), 'the upper boundary is inclusive');
+assert.equal(flood(upcoming, alert('wl_level', '2026-12-12T11:00:00Z'), old).partial, true);
+assert.equal(flood(alert('wl_level', 'invalid date'), old).coverageUnknown, true);
+assert.equal(flood(alert('wl_level', '2026-12-12T11:00:00Z', null), old).coverageUnknown, true,
+  'a malformed measurement must not turn into an all-clear');
 assert.equal(flood(alert('wl_near_bank_rush', '2026-12-12T10:00:00Z'), old).forecast, true, 'a running forecast is not silence');
-assert.throws(() => flood(alert('rain_24h', '2026-12-12T11:00:00Z')), 'a truncated list cannot prove silence');
+assert.equal(flood(alert('rain_24h', '2026-12-12T11:00:00Z')).coverageUnknown, true,
+  'a truncated list cannot prove silence');
 assert.throws(() => floodAlert({ data_as_of: '2026-12-12T12:00:00Z', alerts: [old] }, {}), 'no gauge time, no reading');
 
 const quote = (symbol, kind, updatedAt, changePct = 1.56) => ({ symbol, quote: { kind, updatedAt, changePct } });

@@ -37,7 +37,7 @@ try {
   if (!process.argv.includes('--room-only') && !process.argv.includes('--ioc-only')) for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
     const { page, errors } = await pageFor(width, height);
     await page.goto(new URL('/?host&view=plan', base).href, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.NON_VERSION === '4.68' && document.body.dataset.mode === 'host');
+    await page.waitForFunction(() => document.body.dataset.appReady === '1' && document.body.dataset.mode === 'host');
     await page.locator('#os-update-rows').getByText(/PM2.5/).waitFor({ timeout: 12000 });
     const measure = () => page.evaluate(() => {
       const box = (sel) => document.querySelector(sel).getBoundingClientRect();

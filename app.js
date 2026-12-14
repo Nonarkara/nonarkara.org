@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { openPomodoro, openOffboard } from './focus-ui.js';
+import { buildQR, modal, showModal, closeModal, isPersonalUrl, openUrlModal, openNoteModal, loadNotes } from './desk-actions.js';
 import { createDiscovery } from './discover.js';
 import { buildPavilion, PLAN } from './pavilion.js';
 import { buildPool } from './pool.js';
@@ -35,7 +37,7 @@ import { setupSunStudy } from './sun-study.js';
 // the desk can be painted without the room's megabyte of 3D code. The
 // room imports the same words and the same data — one source of truth.
 import {
-  I18N, LANG, setLang, t, t as say, PROJECTS, CITIES, OK_CODE,
+  LANG, t, t as say, PROJECTS, CITIES, OK_CODE,
   THEMES, CURRENT_THEME, setTheme, themeColors,
 } from './common.js';
 import {
@@ -578,7 +580,11 @@ const HAS_ROOM = (() => {
 // 4.69 (2026-12-13) every tile on the IOC wall shows its own system. They
 //                  shared eight pictures, some of them blank; the wall now
 //                  says what day its stills were taken.
-const NON_VERSION = '4.69';
+// 4.70 (2026-12-14) resilient desk signals (bounded alert window, per-row
+//                  fallback), deadline-based Focus clock shared across desk
+//                  and room, and opt-in lightweight desk (?host&view=plan&desk=light)
+//                  with separated SW room-pack warming.
+const NON_VERSION = '4.70';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -662,40 +668,6 @@ if (!HAS_ROOM) {
 const _themeRedrawHooks = [];
 function registerThemedRedraw(fn) { _themeRedrawHooks.push(fn); fn(); }
 
-function applyLang() {
-  document.body.dataset.lang = LANG;
-  document.documentElement.lang = LANG;
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const k = el.dataset.i18n;
-    // Keys with an `_html` companion get rendered as HTML so inline
-    // <span class="accent"> and similar markup survive translation.
-    const htmlVal = I18N[LANG][k + '_html'] || I18N.en[k + '_html'];
-    if (htmlVal) el.innerHTML = htmlVal;
-    else el.textContent = t(k);
-  });
-  document.querySelectorAll('#lang button').forEach(b => {
-    b.classList.toggle('on', b.dataset.l === LANG);
-  });
-  // Mirror the highlight on the plan-view lang switcher
-  document.querySelectorAll('#plan-lang button').forEach(b => {
-    b.classList.toggle('on', b.dataset.l === LANG);
-  });
-  // If plan view has been initialised, re-render so dynamic strings
-  // update too. Guarded by a window flag because the plan block runs
-  // far below this — applyLang is called once at boot before the plan
-  // consts exist (TDZ).
-  if (window.__planReady) {
-    try { renderPlan(); } catch (_) {}
-  }
-}
-document.querySelectorAll('#lang button').forEach(b => {
-  b.addEventListener('click', () => {
-    setLang(b.dataset.l);
-    localStorage.setItem('nonarkara.lang', LANG);
-    applyLang();
-  });
-});
-applyLang();
 
 // ════════════════════════════════════════════════════════
 // Project + city + furniture data
@@ -747,8 +719,7 @@ const VCARD = [
 document.addEventListener('desk:open', (e) => {
   const d = e.detail || {};
   try {
-    if (d.kind === 'url')       openUrlModal(d.code, d.title, d.url);
-    else if (d.kind === 'furniture') openFurnitureModal(d.id);
+    if (d.kind === 'furniture') openFurnitureModal(d.id);
     else if (d.kind === 'portraits')  openPortraitGallery();
   } catch (err) { console.error('[desk:open]', err); }
 });
@@ -1403,7 +1374,7 @@ DRIVE.setObjects([...PROPS.objects, ...BALL_RECORDS]);
 // Real shadows without sacrificing the exact architectural palette. The
 // light follows the same astronomical sun as the sky; the receiver is a
 // transparent layer over the estate plain.
-WORLD_LIGHTING = buildWorldLighting(THREE, renderer, scene, {
+WORLD_LIGHTING = renderer ? buildWorldLighting(THREE, renderer, scene, {
   roots: [
     PAVILION?.group, GLASS?.group, SAVOYE?.group, FARNSWORTH?.group,
     FALLINGWATER?.group, YARD?.group, TRUCK_BUILD?.group, PROPS?.group,
@@ -1412,7 +1383,7 @@ WORLD_LIGHTING = buildWorldLighting(THREE, renderer, scene, {
   deviceMemory: navigator.deviceMemory,
   coarsePointer: window.matchMedia('(pointer: coarse)').matches,
   detailPreview,
-});
+}) : null;
 window.__worldLighting = WORLD_LIGHTING;
 
 // Where a shot can score. Goals are planes; hoops are rings.
@@ -4020,30 +3991,6 @@ window.addEventListener('orientationchange', () => {
 // ════════════════════════════════════════════════════════
 // Modals
 // ════════════════════════════════════════════════════════
-function buildQR(data, level = 'M') {
-  const qr = window.qrcode(0, level);
-  qr.addData(data);
-  qr.make();
-  return qr.createDataURL(8, 0);
-}
-
-const modal = document.getElementById('modal');
-const modalCard = document.getElementById('modal-card');
-const modalEyebrow = document.getElementById('modal-eyebrow');
-const modalTitle = document.getElementById('modal-title');
-const modalBody = document.getElementById('modal-body');
-
-function showModal(eyebrow, title, bodyHTML, klass = '') {
-  modalEyebrow.textContent = eyebrow;
-  modalTitle.textContent = title;
-  modalBody.innerHTML = bodyHTML;
-  modalCard.className = 'modal-card' + (klass ? ' ' + klass : '');
-  modal.classList.add('in');
-}
-function closeModal() { modal.classList.remove('in'); }
-document.getElementById('modal-close').addEventListener('click', closeModal);
-modal.addEventListener('click', (e) => { if (e.target.dataset.close === '1') closeModal(); });
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
 function openFurnitureModal(key) {
   // Quiet discovery — mark on open; toast only fires the first time.
@@ -4111,41 +4058,6 @@ function openFurnitureModal(key) {
 // any of these, the modal flips to a crimson + B&W high-contrast
 // theme (same Harvard crimson as the in-room "personal furniture").
 //
-// Strict allow-list: only IDENTITY surfaces (profiles + author
-// channels), NOT project repos or partner work. Notably:
-//   github.com/Nonarkara/<project>   → project, not personal → no crimson
-//   github.com/agentic-ai-research   → Peter Thien's, not Dr Non → no crimson
-function isPersonalUrl(url) {
-  if (!url) return false;
-  return (
-    /linkedin\.com\/in\/drnon/i.test(url)                  ||
-    /researchgate\.net\/profile\/Non-/i.test(url)          ||
-    /arkaraprasertkul\.socialpsychology\.org/i.test(url)   ||
-    /youtube\.com\/@nonarkara/i.test(url)                  ||
-    /substack\.com\/@nonarkara/i.test(url)                 ||
-    /nonsmartcity\.medium/i.test(url)                      ||
-    /\/cv\.pdf$/i.test(url)                                ||
-    /harvard-yenching\.org\/person\/non/i.test(url)        ||
-    /scholar\.google\.com\/citations\?user=cKPauPQAAAAJ/i.test(url)
-  );
-}
-
-function openUrlModal(eyebrow, title, url, opts = {}) {
-  const passwordRow = opts.password
-    ? `<div class="modal-pwd">🔒 ${t('password')}: ${opts.password}</div>`
-    : '';
-  const html = `
-    <div class="modal-qr"><img src="${buildQR(url, 'M')}" alt="QR for ${title}"></div>
-    <div class="modal-cap">scan or tap visit</div>
-    <div class="modal-visit-row">
-      <a class="modal-visit" href="${url}" target="_blank" rel="noopener">VISIT&nbsp;&nbsp;→</a>
-    </div>
-    ${passwordRow}
-    <div class="modal-domain"><a href="${url}" target="_blank" rel="noopener">${url.replace(/^https?:\/\//, '')}</a></div>
-  `;
-  const klass = isPersonalUrl(url) ? 'personal' : '';
-  showModal(eyebrow, title, html, klass);
-}
 
 // ────────── Music player ──────────
 // Single shared <audio>; the modal just rebinds UI to it.
@@ -4302,208 +4214,6 @@ function openCityModal(city) {
   tick();
 }
 
-// ════════════════════════════════════════════════════════
-// Pomodoro mode — full-screen timer with hold-to-exit
-// ════════════════════════════════════════════════════════
-const POMO = {
-  durations: { work: 25 * 60, shortBreak: 5 * 60, longBreak: 15 * 60 },
-  phase: 'work',          // 'work' | 'shortBreak' | 'longBreak'
-  remaining: 25 * 60,     // seconds
-  running: false,
-  cycle: 1,               // 1..4 work cycles before long break
-  tickInt: null,
-};
-const PHASE_LABEL = { work: 'FOCUS', shortBreak: 'BREAK', longBreak: 'LONG BREAK' };
-
-function pomoFmt(s) {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${pad(m)}:${pad(sec)}`;
-}
-function pomoUpdate() {
-  const el = (id) => document.getElementById(id);
-  el('pomo-time').textContent = pomoFmt(Math.max(0, Math.floor(POMO.remaining)));
-  el('pomo-phase').textContent = PHASE_LABEL[POMO.phase];
-  el('pomo-cycle').textContent = POMO.phase === 'work'
-    ? `round ${POMO.cycle} of 4`
-    : (POMO.phase === 'longBreak' ? 'long rest' : `after round ${POMO.cycle}`);
-  el('pomo-toggle').textContent = POMO.running ? 'PAUSE' : 'START';
-  el('pomo-toggle').classList.toggle('primary', !POMO.running);
-  const root = document.getElementById('pomodoro');
-  root.classList.toggle('break', POMO.phase !== 'work');
-  root.classList.toggle('work', POMO.phase === 'work');
-  el('pomo-time').classList.toggle('pomo-pulse', POMO.running);
-}
-function pomoNextPhase() {
-  if (POMO.phase === 'work') {
-    POMO.phase = (POMO.cycle >= 4) ? 'longBreak' : 'shortBreak';
-  } else {
-    if (POMO.phase === 'shortBreak') POMO.cycle++;
-    else POMO.cycle = 1;  // long break ended → reset cycle counter
-    POMO.phase = 'work';
-  }
-  POMO.remaining = POMO.durations[POMO.phase];
-}
-function pomoStart() {
-  if (POMO.tickInt) clearInterval(POMO.tickInt);
-  POMO.running = true;
-  POMO.tickInt = setInterval(() => {
-    POMO.remaining -= 1;
-    if (POMO.remaining <= 0) pomoNextPhase();
-    pomoUpdate();
-  }, 1000);
-  pomoUpdate();
-}
-function pomoPause() {
-  POMO.running = false;
-  if (POMO.tickInt) { clearInterval(POMO.tickInt); POMO.tickInt = null; }
-  pomoUpdate();
-}
-function pomoToggle() { POMO.running ? pomoPause() : pomoStart(); }
-function pomoReset() {
-  pomoPause();
-  POMO.remaining = POMO.durations[POMO.phase];
-  pomoUpdate();
-}
-function pomoSkip() { pomoNextPhase(); pomoUpdate(); }
-
-function openPomodoro() {
-  pomoUpdate();
-  document.getElementById('pomodoro').classList.add('in');
-  pomoQuoteStart();
-}
-function closePomodoro() {
-  document.getElementById('pomodoro').classList.remove('in');
-  pomoQuoteStop();
-  // Timer keeps running in the background — re-entering shows continued state.
-}
-
-// ─── Pomodoro quote rotator ────────────────────────────────
-// Aphorisms in Dr Non's voice — short, dry, philosophical. The
-// point is to give the eye somewhere quiet to land that isn't a
-// phone. Rotates every 40s, randomly, no repeat in a window of 5.
-// Drawn from §12.1 (Six Mantras), §12.4 (Forbidden Phrases — what
-// these are NOT) and the Soul/Voice-Anchor + Working-Philosophy
-// notes. Voice rules: mundane → philosophy, no conclusion, dry
-// humour permitted, no business-school clichés.
-const POMO_QUOTES = [
-  // Attention / time
-  ['The most expensive thing you spend today is attention. Spend it here.', 'attention'],
-  ['Twenty-five minutes is a lot of time. Use this one.', 'time'],
-  ['The clock will not pause if you check your phone. You will just be behind.', 'time'],
-  ['The phone holds what is on it. The work does not.', 'attention'],
-  ['Time is the only asset you cannot print more of.', 'time'],
-
-  // Boredom / discomfort as the floor of work
-  ['Boredom is the floor of creativity. Stay on it.', 'boredom'],
-  ['If you can sit through the urge to check, you can do almost anything.', 'discipline'],
-  ['Tedium is the tax. Pay it once and move on.', 'discipline'],
-  ['Your brain is asking for a hit of novelty. Tell it later.', 'attention'],
-
-  // Nonism / Stoic / Buddhist substrate
-  ['It is all happening. It will all be okay.', 'nonism'],
-  ['Suspend the verdict. The wheel has not arrived yet.', 'nonism'],
-  ['Reality may be a simulation. Work the symbols anyway.', 'nonism'],
-  ['Help others first. Help yourself second. The work is help.', 'nonism'],
-  ['It would be okay if I die today. So I might as well finish this.', 'mantra'],
-
-  // Subtraction / focus
-  ['Whatever else you could be doing, this is the one you chose. Do it.', 'choice'],
-  ['What you keep choosing not to do becomes who you are.', 'choice'],
-  ['Subtract distraction first, then add focus.', 'subtract'],
-  ['The simplest move is the next move.', 'subtract'],
-
-  // Dry / self-deprecating
-  ['Eight tabs open. The work is in this one.', 'dry'],
-  ['You will check Twitter again. Just not now.', 'dry'],
-  ['If the world ends in twenty-five minutes, this still mattered.', 'dry'],
-];
-let pomoQuoteTimer = null;
-let pomoQuoteRecent = []; // avoid immediate repeats
-
-function pomoPickQuote() {
-  let i, tries = 0;
-  do {
-    i = Math.floor(Math.random() * POMO_QUOTES.length);
-    tries++;
-  } while (pomoQuoteRecent.includes(i) && tries < 8);
-  pomoQuoteRecent.push(i);
-  if (pomoQuoteRecent.length > 5) pomoQuoteRecent.shift();
-  return POMO_QUOTES[i];
-}
-
-function pomoShowQuote() {
-  const el = document.getElementById('pomo-quote');
-  if (!el) return;
-  const [text, src] = pomoPickQuote();
-  // No fade. The CSS transition AND the Web Animations API path
-  // both get stuck at currentTime=0 in some Chrome states when the
-  // parent .pomodoro flipped from display:none to flex (the
-  // animation registered against a paused timeline somehow). The
-  // pragmatic fix: render the quote directly. The overlay itself
-  // already fades in via its own .pomodoro.in mechanism.
-  el.style.opacity = '1';
-  el.innerHTML = `${text}<span class="src">— ${src}</span>`;
-}
-
-function pomoQuoteStart() {
-  pomoShowQuote();                          // immediate
-  clearInterval(pomoQuoteTimer);
-  pomoQuoteTimer = setInterval(pomoShowQuote, 40_000);
-}
-function pomoQuoteStop() {
-  clearInterval(pomoQuoteTimer);
-  pomoQuoteTimer = null;
-  const el = document.getElementById('pomo-quote');
-  if (el) {
-    el.innerHTML = '';
-    el.style.opacity = '0';
-  }
-}
-
-// Hold-to-exit (3 seconds)
-const HOLD_MS = 3000;
-let holdStart = null, holdRAF = null;
-const holdRoot = () => document.querySelector('.pomo-exit-bar');
-const holdLabel = () => document.getElementById('pomo-exit-label');
-function holdTick() {
-  if (holdStart === null) return;
-  const pct = Math.min(100, ((Date.now() - holdStart) / HOLD_MS) * 100);
-  holdRoot().style.setProperty('--hold', pct + '%');
-  if (pct >= 100) { closePomodoro(); holdEnd(); return; }
-  holdRAF = requestAnimationFrame(holdTick);
-}
-function holdBegin(e) {
-  e?.preventDefault?.();
-  holdStart = Date.now();
-  holdLabel().classList.add('in');
-  holdRAF = requestAnimationFrame(holdTick);
-}
-function holdEnd() {
-  holdStart = null;
-  if (holdRAF) cancelAnimationFrame(holdRAF);
-  holdRAF = null;
-  holdRoot().style.setProperty('--hold', '0%');
-  holdLabel().classList.remove('in');
-}
-
-document.getElementById('pomo-toggle').addEventListener('click', pomoToggle);
-document.getElementById('pomo-skip').addEventListener('click', pomoSkip);
-document.getElementById('pomo-reset').addEventListener('click', pomoReset);
-const exitBtn = document.getElementById('pomo-exit');
-exitBtn.addEventListener('mousedown', holdBegin);
-exitBtn.addEventListener('mouseup', holdEnd);
-exitBtn.addEventListener('mouseleave', holdEnd);
-exitBtn.addEventListener('touchstart', holdBegin, { passive: false });
-exitBtn.addEventListener('touchend', holdEnd);
-exitBtn.addEventListener('touchcancel', holdEnd);
-// Click alone shouldn't close — but show feedback hint
-exitBtn.addEventListener('click', () => {
-  // If user just clicks (no hold), nothing happens — that's the point.
-  // Visual feedback: briefly flash the label.
-  holdLabel().classList.add('in');
-  setTimeout(() => holdLabel().classList.remove('in'), 1500);
-});
 
 // ════════════════════════════════════════════════════════
 // Surprise — drifting whispers
@@ -5149,96 +4859,6 @@ document.getElementById('frame')?.addEventListener('contextmenu', (e) => {
   btn.addEventListener('pointerleave', up);
 })();
 
-const NOTE_STORAGE_KEY = 'nonarkara.notes';
-function loadNotes() {
-  try { return JSON.parse(localStorage.getItem(NOTE_STORAGE_KEY) || '[]'); }
-  catch (_) { return []; }
-}
-function saveNotes(arr) {
-  try { localStorage.setItem(NOTE_STORAGE_KEY, JSON.stringify(arr)); } catch (_) {}
-}
-function renderNoteList() {
-  const el = document.getElementById('note-list');
-  if (!el) return;
-  const notes = loadNotes();
-  if (!notes.length) {
-    el.innerHTML = '<div class="note-row empty">no notes yet — capture one above</div>';
-    return;
-  }
-  el.innerHTML = notes.slice().reverse().map(n => `
-    <div class="note-row" data-ts="${n.ts}">
-      <span class="ts">${new Date(n.ts).toLocaleString('en-GB', { timeZone: 'Asia/Bangkok', hour12: false, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · BKK</span>
-      <span class="body">${(n.text || '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</span>
-    </div>
-  `).join('');
-}
-function openNoteModal() {
-  const m = document.getElementById('note-modal');
-  if (!m) return;
-  renderNoteList();
-  m.classList.add('in');
-  m.setAttribute('aria-hidden', 'false');
-  const ta = document.getElementById('note-input');
-  if (ta) setTimeout(() => ta.focus(), 50);
-}
-function closeNoteModal() {
-  const m = document.getElementById('note-modal');
-  if (!m) return;
-  m.classList.remove('in');
-  m.setAttribute('aria-hidden', 'true');
-}
-document.getElementById('note-close')?.addEventListener('click', closeNoteModal);
-document.getElementById('note-modal')?.addEventListener('click', (e) => {
-  if (e.target.dataset.closeNote === '1') closeNoteModal();
-});
-document.getElementById('note-save')?.addEventListener('click', async () => {
-  const ta = document.getElementById('note-input');
-  const text = (ta?.value || '').trim();
-  if (!text) return;
-
-  // Save locally immediately (offline-first)
-  const note = { ts: Date.now(), text };
-  const notes = loadNotes();
-  notes.push(note);
-  saveNotes(notes);
-  ta.value = '';
-  renderNoteList();
-
-  // Show "saving…" then result
-  const meta = document.getElementById('note-meta');
-  if (meta) meta.textContent = 'saving to second brain…';
-
-  // Send the local note to the private second-brain queue. The local copy
-  // above remains the source of truth if the network or rate limit declines.
-  try {
-    const r = await fetch('https://api.nonarkara.org/capture', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, source: 'note', ts: new Date(note.ts).toISOString() }),
-    });
-    const d = await r.json();
-    if (meta) {
-      meta.textContent = d.ok
-        ? '✓ saved to second brain'
-        : '✓ saved locally (sync later)';
-      setTimeout(() => { meta.textContent = 'stored on this device + second brain'; }, 3000);
-    }
-  } catch (_) {
-    if (meta) {
-      meta.textContent = '✓ saved locally — will sync when online';
-      setTimeout(() => { meta.textContent = 'stored on this device'; }, 3000);
-    }
-  }
-});
-document.getElementById('note-clear')?.addEventListener('click', () => {
-  const ta = document.getElementById('note-input');
-  if (ta) ta.value = '';
-});
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && document.getElementById('note-modal')?.classList.contains('in')) {
-    closeNoteModal();
-  }
-});
 
 // ─── Casio-graphic wireframe world map ─────────────────────
 // Continents drawn as simplified polylines (purposely abstract,
@@ -5265,7 +4885,6 @@ if (window.__lastStatusData) paintPlanStatusInRoom(window.__lastStatusData);
 // Wire toggle buttons — defensive: missing DOM nodes must not crash init
 const viewToggleBtn = document.getElementById('view-toggle');
 const planRoomBtn   = document.getElementById('plan-room');
-const planThemeBtn  = document.getElementById('plan-theme');
 if (planRoomBtn)   planRoomBtn.addEventListener('click', () => {
   // iOS needs the gyro permission request inside a user gesture.
   // Chain the tilt hint after permission lands — only show on phones
@@ -5290,17 +4909,11 @@ document.getElementById('ioc-close')?.addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.body.dataset.view === 'ioc') setView('room');
 });
-if (planThemeBtn)  planThemeBtn.addEventListener('click', toggleTheme);
+document.addEventListener('desk:theme', () => applyTheme(CURRENT_THEME));
 
 // HUD buttons at the top of plan view — the always-visible quad
-const hudFocusEl = document.getElementById('hud-focus');
 const hudMusicEl = document.getElementById('hud-music');
-const hudNoteEl  = document.getElementById('hud-note');
-const hudThemeEl = document.getElementById('hud-theme');
-if (hudFocusEl) hudFocusEl.addEventListener('click', () => { try { openPomodoro(); } catch (_) {} });
 if (hudMusicEl) hudMusicEl.addEventListener('click', () => { try { openMusicModal(); } catch (_) {} });
-if (hudNoteEl)  hudNoteEl.addEventListener('click', () => { try { openNoteModal(); } catch (_) {} });
-if (hudThemeEl) hudThemeEl.addEventListener('click', toggleTheme);
 const hudFrameEl = document.getElementById('hud-frame');
 if (hudFrameEl) hudFrameEl.addEventListener('click', () => { try { openFrame(); } catch (_) {} });
 
@@ -5316,9 +4929,6 @@ function tickHudClock() {
 }
 tickHudClock();
 setInterval(() => { if (!document.hidden) tickHudClock(); }, 1000);
-
-const roomHudFocusBtn = document.getElementById('room-hud-focus');
-if (roomHudFocusBtn) roomHudFocusBtn.addEventListener('click', () => { try { openPomodoro(); } catch (_) {} });
 
 // Tilt hint: fires once per page load, ~1s in, fades out ~4s later.
 let tiltHintShown = false;
@@ -5371,82 +4981,13 @@ function promptIntent() {
 document.querySelectorAll('#intent-line, [data-intent-open]')
   .forEach(b => b.addEventListener('click', promptIntent));
 
-// Focus minutes today — accumulator hooked into Pomodoro phase transitions.
-// Counts ACTUAL elapsed work-phase seconds (not the full 25min preset),
-// so skipping a session 5 minutes in adds 5 minutes, not 25.
-const FOCUS_MIN_KEY  = 'nonarkara.focusMinutes';
-const FOCUS_DATE_KEY = 'nonarkara.focusMinutes.date';
-function loadFocusMinutes() {
-  if (lsGet(FOCUS_DATE_KEY) !== _todayKey()) {
-    lsSet(FOCUS_DATE_KEY, _todayKey());
-    lsSet(FOCUS_MIN_KEY, '0');
-    return 0;
-  }
-  return parseInt(lsGet(FOCUS_MIN_KEY) || '0', 10) || 0;
-}
-function addFocusMinutes(m) {
-  if (m <= 0) return;
-  lsSet(FOCUS_MIN_KEY, String(loadFocusMinutes() + m));
-  lsSet(FOCUS_DATE_KEY, _todayKey());
-  renderFocusToday();
-}
-function renderFocusToday() {
-  let el = document.getElementById('hud-today');
-  if (!el) {
-    const cluster = document.querySelector('.room-hud-cluster.top-left');
-    if (!cluster) return;
-    const sep = document.createElement('span');
-    sep.className = 'hud-sep';
-    sep.textContent = '·';
-    sep.id = 'hud-today-sep';
-    el = document.createElement('span');
-    el.id = 'hud-today';
-    el.className = 'hud-today empty';
-    cluster.appendChild(sep);
-    cluster.appendChild(el);
-  }
-  const m = loadFocusMinutes();
-  if (m <= 0) {
-    el.classList.add('empty');
-    el.textContent = '';
-    const sepEl = document.getElementById('hud-today-sep');
-    if (sepEl) sepEl.style.display = 'none';
-  } else {
-    el.classList.remove('empty');
-    const sepEl = document.getElementById('hud-today-sep');
-    if (sepEl) sepEl.style.display = '';
-    const hh = Math.floor(m / 60), mm = m % 60;
-    el.textContent = hh > 0 ? `+${hh}H${_pad2(mm)}M FOCUS` : `+${mm}M FOCUS`;
-  }
-}
-renderFocusToday();
-
-// Wrap pomoNextPhase to credit elapsed work time on every work→break transition
-// (both natural completion and skip). The wrap counts what was actually spent.
-if (typeof pomoNextPhase === 'function') {
-  const _origPomoNextPhase = pomoNextPhase;
-  pomoNextPhase = function() {
-    const wasWork = POMO.phase === 'work';
-    const fullDuration = POMO.durations.work;
-    const remaining = Math.max(0, POMO.remaining);
-    const elapsed = Math.max(0, fullDuration - remaining);
-    _origPomoNextPhase.apply(this, arguments);
-    if (wasWork && elapsed >= 60) {
-      addFocusMinutes(Math.round(elapsed / 60));
-    }
-  };
-}
-
-// ── Keyboard shortcuts: F focus, M music, P toggle plan/room, Esc close ──
+// ── Room shortcuts. Focus owns F, its desk number shortcut and exit. ──
 document.addEventListener('keydown', (e) => {
   const t = (e.target && e.target.tagName) || '';
   if (t === 'INPUT' || t === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return; // don't intercept modifier combos
   const k = e.key.toLowerCase();
-  if (k === 'f') {
-    e.preventDefault();
-    try { openPomodoro(); } catch (_) {}
-  } else if (k === 'm') {
+  if (k === 'm') {
     e.preventDefault();
     try { openMusicModal(); } catch (_) {}
   } else if (k === 'p') {
@@ -5459,10 +5000,6 @@ document.addEventListener('keydown', (e) => {
       setView('room');
     }
   } else if (k === 'escape') {
-    const pomo = document.getElementById('pomodoro');
-    if (pomo && pomo.classList.contains('in')) {
-      try { closePomodoro(); } catch (_) {}
-    }
     const pal = document.getElementById('cmd-palette');
     if (pal && pal.classList.contains('in')) {
       try { window.__closeCommandPalette(); } catch (_) {}
@@ -5477,8 +5014,7 @@ document.addEventListener('keydown', (e) => {
   // Plan view: number keys trigger HUD buttons
   if (document.body.dataset.view === 'plan') {
     const hudBtns = document.querySelectorAll('.os-tile');
-    if (k === '1' && hudBtns[0]) { e.preventDefault(); hudBtns[0].click(); }
-    else if (k === '2' && hudBtns[1]) { e.preventDefault(); hudBtns[1].click(); }
+    if (k === '2' && hudBtns[1]) { e.preventDefault(); hudBtns[1].click(); }
     else if (k === '3' && hudBtns[2]) { e.preventDefault(); hudBtns[2].click(); }
     else if (k === '4' && hudBtns[3]) { e.preventDefault(); hudBtns[3].click(); }
     else if (k === '5' && hudBtns[4]) { e.preventDefault(); hudBtns[4].click(); }
@@ -5491,14 +5027,6 @@ if (planBrandBtn) planBrandBtn.addEventListener('click', () => {
   try { openFurnitureModal('coffee'); } catch (_) {}
 });
 
-document.querySelectorAll('#plan-lang button').forEach(b => {
-  b.addEventListener('click', () => {
-    setLang(b.dataset.l);
-    lsSet('nonarkara.lang', LANG);
-    try { applyLang(); } catch (_) {}
-    renderPlan();
-  });
-});
 
 // Initial paint + reveal-in pulse for the floating ROOM/PLAN toggle.
 // The desk was already painted at the top of the module — this second pass
@@ -5833,7 +5361,7 @@ function updateDolly() {
     closePalette();
     if (item.action) { item.action(); return; }
     if (item.type === 'project' && item.url) {
-      if (isPersonalUrl(item.url)) openUrlModal(item.url, item.title, item.code);
+      if (isPersonalUrl(item.url)) openUrlModal(item.code, item.title, item.url);
       else window.open(item.url, '_blank', 'noopener,noreferrer');
     }
     if (item.type === 'city' && item.tz) openCityModal(item.tz);
@@ -6308,150 +5836,6 @@ if (renderer) {
   syncRoomLoop();
 }
 
-// ════════════════════════════════════════════════════════
-// OFFBOARD RITUAL
-// Deliberate exit ceremony after every focus block.
-// Breath animation (3.6s) → optional binary question → onComplete.
-// No storage, no tracking. Auto-dismisses after 8s if untouched.
-// ════════════════════════════════════════════════════════
-let _offboardCleanup = null;
-
-function openOffboard(onComplete) {
-  const el = document.getElementById('offboard');
-  if (!el) { if (onComplete) onComplete(); return; }
-  if (_offboardCleanup) { _offboardCleanup(); _offboardCleanup = null; }
-
-  const qEl   = document.getElementById('offboard-q');
-  const still  = document.getElementById('offboard-still');
-  const moving = document.getElementById('offboard-moving');
-  const cont   = document.getElementById('offboard-dismiss');
-
-  if (qEl) qEl.style.opacity = '0';
-  el.classList.add('in');
-
-  let done = false;
-  let questionTimer = null, autoTimer = null;
-
-  function dismiss() {
-    if (done) return;
-    done = true;
-    clearTimeout(questionTimer);
-    clearTimeout(autoTimer);
-    el.classList.remove('in');
-    if (qEl) qEl.style.opacity = '0';
-    if (onComplete) setTimeout(onComplete, 80);
-    _offboardCleanup = null;
-  }
-
-  // Question appears after one full breath cycle (3.6s).
-  // Inline style set directly — CSS transition unreliable with
-  // Chrome's frozen-timeline bug (same as pomoShowQuote path).
-  questionTimer = setTimeout(() => {
-    if (qEl) qEl.style.opacity = '1';
-  }, 3600);
-
-  if (still)  still.onclick  = dismiss;
-  if (moving) moving.onclick = dismiss;
-  if (cont)   cont.onclick   = dismiss;
-
-  autoTimer = setTimeout(dismiss, 8000);
-
-  _offboardCleanup = () => {
-    done = true;
-    clearTimeout(questionTimer);
-    clearTimeout(autoTimer);
-    el.classList.remove('in');
-    if (qEl) qEl.style.opacity = '0';
-  };
-}
-
-// Hook offboard into Pomodoro work-phase end (timer) and hold-to-exit.
-// Wrap pomoStart's tick so work-phase completion triggers the ritual.
-(() => {
-  const origPomoStart = pomoStart;
-  window.__pomoStartWrapped = true;
-  // Re-define pomoStart to intercept the work→break transition
-  window._pomoStartWithRitual = function() {
-    if (POMO.tickInt) clearInterval(POMO.tickInt);
-    POMO.running = true;
-    POMO.tickInt = setInterval(() => {
-      POMO.remaining -= 1;
-      if (POMO.remaining <= 0) {
-        if (POMO.phase === 'work') {
-          pomoPause();
-          openOffboard(() => { pomoNextPhase(); pomoUpdate(); });
-          return;
-        } else {
-          pomoNextPhase();
-        }
-      }
-      pomoUpdate();
-    }, 1000);
-    pomoUpdate();
-  };
-})();
-
-// Intercept the Pomodoro hold-to-exit path:
-// only show ritual when exiting a work phase.
-const _origHoldTick = holdTick;
-// holdTick is defined above; we patch its behaviour by
-// monkey-patching the pct >= 100 branch via a flag.
-// Simpler: override the pomo-exit hold handlers directly.
-(function rewirePomoExit() {
-  const exitBtn = document.getElementById('pomo-exit');
-  if (!exitBtn) return;
-  // Remove the existing listeners (they were added above) and
-  // replace with ones that trigger the ritual for work phases.
-  // We use a shared state flag to avoid re-running holdTick.
-  let _ritualHoldStart = null, _ritualHoldRAF = null;
-  const RHOLD_MS = 3000;
-  const rHoldRoot  = () => document.querySelector('.pomo-exit-bar');
-  const rHoldLabel = () => document.getElementById('pomo-exit-label');
-
-  function rHoldTick() {
-    if (_ritualHoldStart === null) return;
-    const pct = Math.min(100, ((Date.now() - _ritualHoldStart) / RHOLD_MS) * 100);
-    rHoldRoot()?.style.setProperty('--hold', pct + '%');
-    if (pct >= 100) {
-      rHoldEnd();
-      if (POMO.phase === 'work') {
-        pomoPause();
-        openOffboard(() => closePomodoro());
-      } else {
-        closePomodoro();
-      }
-      return;
-    }
-    _ritualHoldRAF = requestAnimationFrame(rHoldTick);
-  }
-  function rHoldBegin(e) {
-    e?.preventDefault?.();
-    _ritualHoldStart = Date.now();
-    rHoldLabel()?.classList.add('in');
-    _ritualHoldRAF = requestAnimationFrame(rHoldTick);
-  }
-  function rHoldEnd() {
-    _ritualHoldStart = null;
-    if (_ritualHoldRAF) cancelAnimationFrame(_ritualHoldRAF);
-    _ritualHoldRAF = null;
-    rHoldRoot()?.style.setProperty('--hold', '0%');
-    rHoldLabel()?.classList.remove('in');
-  }
-
-  // Clone the button to strip all prior listeners, then re-add.
-  const fresh = exitBtn.cloneNode(true);
-  exitBtn.parentNode.replaceChild(fresh, exitBtn);
-  fresh.addEventListener('mousedown',   rHoldBegin);
-  fresh.addEventListener('mouseup',     rHoldEnd);
-  fresh.addEventListener('mouseleave',  rHoldEnd);
-  fresh.addEventListener('touchstart',  rHoldBegin, { passive: false });
-  fresh.addEventListener('touchend',    rHoldEnd);
-  fresh.addEventListener('touchcancel', rHoldEnd);
-  fresh.addEventListener('click', () => {
-    rHoldLabel()?.classList.add('in');
-    setTimeout(() => rHoldLabel()?.classList.remove('in'), 1500);
-  });
-})();
 
 // Hook offboard into frame exit (timer end + hold-to-exit).
 function closeFrameWithRitual() {
@@ -6674,31 +6058,6 @@ document.getElementById('discover-chip')?.addEventListener('click', () => {
 });
 
 // ════════════════════════════════════════════════════════
-// ACCESSIBILITY — aria-pressed sync on lang switchers
-// applyLang already updates data-lang; here we keep the
-// aria-pressed attribute in sync so screen readers announce
-// which language is active.
-// ════════════════════════════════════════════════════════
-function syncLangAriaPressed() {
-  ['#lang', '#plan-lang'].forEach(sel => {
-    document.querySelectorAll(`${sel} button[data-l]`).forEach(btn => {
-      btn.setAttribute('aria-pressed', btn.dataset.l === LANG ? 'true' : 'false');
-    });
-  });
-}
-// Run once on load and after every lang switch.
-syncLangAriaPressed();
-const _origApplyLang = applyLang;
-// applyLang is defined at module level; shadow it with a wrapper.
-// (module-level reassignment works because the original callers
-//  look up applyLang at call-time via the closure, and we update
-//  the binding below.)
-// Actually, use an event-listener approach instead:
-document.querySelectorAll('#lang button[data-l], #plan-lang button[data-l]').forEach(btn => {
-  btn.addEventListener('click', () => { setTimeout(syncLangAriaPressed, 0); });
-});
-
-// ════════════════════════════════════════════════════════
 // NON OS — home-grid readouts + connection state
 //
 // The plan view is the operating system: a home screen whose tiles
@@ -6713,11 +6072,6 @@ function _paintTilesBody() {
     const el = document.getElementById(id);
     if (el && el.textContent !== txt) el.textContent = txt;
   };
-
-  const m = loadFocusMinutes();
-  set('os-r-focus', m > 0
-    ? (m >= 60 ? `${Math.floor(m / 60)}H${_pad2(m % 60)}M TODAY` : `${m} MIN TODAY`)
-    : '25 MIN');
 
   // The music claim is the point of the whole project: these ten tracks
   // are on the device, bought and precached. Say so even while playing.
@@ -6738,10 +6092,6 @@ function _paintTilesBody() {
     set('os-r-fleet', `${active.filter(([, v]) => OK_CODE(v.code)).length}/${active.length} UP`);
   }
 
-  const f = document.getElementById('os-focus-today');
-  if (f) f.textContent = m > 0
-    ? (m >= 60 ? `+${Math.floor(m / 60)}H${_pad2(m % 60)}M FOCUS` : `+${m}M FOCUS`)
-    : '';
 }
 
 // Connection state. Offline is not an error here — it is the mode this
@@ -6774,13 +6124,11 @@ document.getElementById('os-fleet-jump')?.addEventListener('click', () => {
     ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-// Repaint after each thing that can change a readout. Wrapping the four
+// Repaint after each thing that can change a room-owned readout. Wrapping the
 // existing painters beats threading a paintTiles() call through their
 // call sites — same effect, nothing else has to know the OS layer exists.
 const _afterPaint = (orig) => function () { const r = orig.apply(this, arguments); paintTiles(); return r; };
-renderFocusToday = _afterPaint(renderFocusToday);
 paintSteps       = _afterPaint(paintSteps);
-renderNoteList   = _afterPaint(renderNoteList);
 applyTheme       = _afterPaint(applyTheme);
 
 // The desk's painter is imported, and an import cannot be reassigned — so
@@ -8557,4 +7905,11 @@ window.__poemToday = () => poemForDate(new Date());
 // Browser smoke-test marker: reaching this line proves every synchronous
 // initializer (including the door and PLAN controls) completed successfully.
 // Put it on the DOM so an isolated browser-test world can read it too.
+// A classic or room document already paid for the estate. Complete its
+// offline pack after boot, even if the first render preceded SW control.
+if ('serviceWorker' in navigator && !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
+  navigator.serviceWorker.ready.then(registration => {
+    (navigator.serviceWorker.controller || registration.active)?.postMessage({ type: 'NON_WARM_ROOM' });
+  }).catch(() => {});
+}
 document.body.dataset.appReady = '1';

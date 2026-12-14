@@ -6,7 +6,7 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-12-13-v4.69';
+const CACHE_VERSION = 'non-2026-12-14-v4.70';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -15,6 +15,9 @@ const CODE = new Set([
   '/', '/index.html', '/mixedtape',
   '/styles.css', '/app.js', '/boot.js', '/desk.js', '/agenda.js', '/agenda-model.js', '/common.js', '/discover.js', '/sky.js', '/ground.js',
   '/desk-signals.js',                  // public desk signals, not their live response
+  '/focus-session.js',                 // local deadline/phase state
+  '/focus-ui.js',                      // the desk's standalone Focus controls
+  '/entry.js', '/desk-actions.js',      // desk/room routing and shared actions
   '/entrance.css',                    // the door's own type and colour — it is not in styles.css
   '/vendor-three-0.160.0.js',         // pinned by name, but still the app's own code
   '/vendor-qrcode-1.4.4.js',          // the contact card's QR; self-hosted, see index.html
@@ -58,20 +61,52 @@ const SHELL = [
   '/mixedtape',
   '/styles.css',                    // v2: extracted from inline
   '/entrance.css',                  // the door's own type and colour
-  '/app.js',                        // v2: extracted from inline
   '/boot.js',                       // the theme and the view, before the first paint
   '/desk.js',                       // the NON OS as a document — no 3D code
   '/desk-signals.js',               // host summary and offline states
+  '/focus-session.js',              // Focus also works from the offline shell
+  '/focus-ui.js',                   // the offline shell must wire Focus
   '/common.js',                     // the words, the data, the theme
+  '/ioc.js',                        // the IOC wall
+  '/manifest.webmanifest',
+  '/icon.svg',
+  '/apple-touch-icon.png',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/og.png',
+  '/og.svg',
+  '/cv.pdf',
+  '/art-manifest.json',
+  '/vendor-qrcode-1.4.4.js',
+  '/portraits/01-speaker.jpg',
+  '/portraits/02-depa.jpg',
+  '/portraits/03-asean.jpg',
+  '/portraits/04-roundtable.jpg',
+  '/portraits/total-domination.jpg',
+  '/portraits/p-01-formal-2024.jpg',
+  '/portraits/p-02-formal-2026.jpg',
+  '/portraits/p-03-formal-alt.jpg',
+  '/portraits/p-04-john-wick.jpg',
+  '/portraits/p-05-blue-suit-window.jpg',
+  '/portraits/p-06-leap-east-2026.jpg',
+  '/portraits/p-07-civil-service.jpg',
+  '/city-photos/bangkok.jpg',
+  '/city-photos/london.jpg',
+  '/city-photos/tokyo.jpg',
+  '/city-photos/new-york.jpg',
+  '/city-photos/sydney.jpg',
+  '/entry.js', '/desk-actions.js', '/agenda.js', '/agenda-model.js',
+];
+
+// Only an explicit legacy/room boot or a worker upgrade of a cached estate
+// may fetch this graph. The lightweight desk never requests it.
+const ROOM_SHELL = [
+  '/app.js',                        // v2: extracted from inline
   '/render-quality.js',             // adaptive DPR + frame pacing
   '/world-lighting.js',              // real sun position + adaptive soft shadows
   '/discover.js',                   // pavilion discovery counter
   '/sky.js',                        // the planetarium — must work offline
   '/starcat.js',                    // 5,021 real stars — the sky, offline
-  // citymass.js + city-model.js are deliberately absent: both are lazy
-  // ground-view payloads. CODE still makes them network-first and caches
-  // them after use; pre-caching them would spend 240 KB at first install
-  // for a view most visitors never open.
   '/constellations.js',             // the figures on those stars — offline too
   '/pavilion.js',                   // the Barcelona plan
   '/glasshouse.js',                 // New Canaan, 1949
@@ -97,39 +132,11 @@ const SHELL = [
   '/side-cam.js',                   // the two flank cameras
   '/props.js',                      // the things the cameras can see
   '/rng.js',                        // seedable noise
-  '/ioc.js',                        // the IOC wall
   '/crt.js',                        // the signal on the wall
   '/arcade.js',                     // kiosks in the Glass House
   '/exhibit.js',                    // the Bangkok Room on Savoye's living floor
   '/ground.js',                     // the satellite floor (tiles need network)
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/apple-touch-icon.png',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/og.png',
-  '/og.svg',
-  '/cv.pdf',
-  '/art-manifest.json',
   '/vendor-three-0.160.0.js',      // pinned by name, but still the app's own code
-  '/vendor-qrcode-1.4.4.js',
-  '/portraits/01-speaker.jpg',
-  '/portraits/02-depa.jpg',
-  '/portraits/03-asean.jpg',
-  '/portraits/04-roundtable.jpg',
-  '/portraits/total-domination.jpg',
-  '/portraits/p-01-formal-2024.jpg',
-  '/portraits/p-02-formal-2026.jpg',
-  '/portraits/p-03-formal-alt.jpg',
-  '/portraits/p-04-john-wick.jpg',
-  '/portraits/p-05-blue-suit-window.jpg',
-  '/portraits/p-06-leap-east-2026.jpg',
-  '/portraits/p-07-civil-service.jpg',
-  '/city-photos/bangkok.jpg',
-  '/city-photos/london.jpg',
-  '/city-photos/tokyo.jpg',
-  '/city-photos/new-york.jpg',
-  '/city-photos/sydney.jpg',
 ];
 
 // Music is NOT precached: ten tracks are 52MB, and installing the app
@@ -137,25 +144,62 @@ const SHELL = [
 // visitor who may never open the mixtape. Tracks are cache-first at
 // runtime instead, so each one is kept after its first play.
 
-const PRECACHE = SHELL;
+const ROOM_READY = '/__non_room_ready';
+let roomWarming = null;
+
+async function cacheFiles(cache, urls) {
+  const results = await Promise.all(urls.map(async (url) => {
+    try {
+      if (await cache.match(url)) return true;
+      const request = new Request(url, {
+        mode: 'same-origin',
+        cache: CODE.has(url) ? 'no-cache' : 'default',
+      });
+      const response = await fetch(request);
+      if (!response?.ok) return false;
+      await cache.put(url, response.clone());
+      return true;
+    } catch { return false; }
+  }));
+  return results.every(Boolean);
+}
+
+function warmRoom(cache) {
+  roomWarming ??= (async () => {
+    if (await cache.match(ROOM_READY)) return true;
+    const complete = await cacheFiles(cache, ROOM_SHELL);
+    if (complete) await cache.put(ROOM_READY, new Response('ready'));
+    return complete;
+  })().finally(() => { roomWarming = null; });
+  return roomWarming;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_VERSION);
-    await Promise.all(PRECACHE.map(async (url) => {
-      try {
-        const req = new Request(url, {
-          mode: 'same-origin',
-          cache: CODE.has(url) ? 'no-cache' : 'default',
-        });
-        const res = await fetch(req);
-        if (res?.ok) {
-          await cache.put(url, res.clone());
-        }
-      } catch (e) {}
-    }));
+    await cacheFiles(cache, SHELL);
+    // A legacy install precached the room whether used or not. Treat an
+    // existing legacy GL bundle as a prior offline entitlement once; do
+    // not mix old room files with the new script graph when upgrading.
+    const prior = (await caches.keys()).filter(k => k.startsWith('non-') && k !== CACHE_VERSION && !k.endsWith('-runtime'));
+    for (const name of prior) {
+      const old = await caches.open(name);
+      if (await old.match(ROOM_READY) || await old.match('/vendor-three-0.160.0.js')) {
+        if (!(await warmRoom(cache))) throw new Error('room shell update incomplete');
+        break;
+      }
+    }
     self.skipWaiting();
   })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'NON_WARM_ROOM' || !event.source?.url) return;
+  if (new URL(event.source.url).origin !== self.location.origin) return;
+  const task = caches.open(CACHE_VERSION).then(warmRoom);
+  event.waitUntil(task);
+  const reply = event.ports?.[0];
+  if (reply) event.waitUntil(task.then(ready => reply.postMessage({ ready })));
 });
 
 self.addEventListener('activate', (event) => {

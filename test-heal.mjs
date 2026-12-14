@@ -18,10 +18,8 @@
 // Run: node test-heal.mjs
 
 import { chromeExecutable, loadChromium } from './scripts/msh/playwright.mjs';
-import { spawn } from 'node:child_process';
+import { ownPort } from './scripts/msh/own-port.mjs';
 
-const PORT = 8791;
-const BASE = `http://127.0.0.1:${PORT}`;
 const LIVE_BUILD = 'livebuild123';
 
 let failures = 0;
@@ -31,8 +29,8 @@ function check(name, ok, detail) {
 }
 
 // The server serves the repo. The test replaces /version.json in flight.
-const server = spawn('node', ['scripts/msh/serve.mjs', String(PORT), process.cwd()], { stdio: 'ignore' });
-await new Promise(r => setTimeout(r, 900));
+const server = await ownPort();
+const BASE = server.base;
 
 const browser = await (await loadChromium()).launch({
   // Any machine's Chrome, or the bundled one the CI runner installs.
@@ -55,7 +53,9 @@ async function runCase(name, { versionJson, stamp, contentType, expectHeal }) {
   }));
 
   await page.goto(`${BASE}/?view=plan`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  // The page reads its own stamp when the heal runs, 1.5s after load.
+  // DOMContentLoaded no longer guarantees that the entrypoint's dynamic
+  // import has initialized the real build stamp.
+  await page.waitForFunction(() => document.body.dataset.appReady === '1');
   if (stamp !== undefined) {
     await page.evaluate(v => { window.NON_BUILD = v; }, stamp);
   }
@@ -119,7 +119,7 @@ async function runCase(name, { versionJson, stamp, contentType, expectHeal }) {
 }
 
 await browser.close();
-server.kill();
+server.stop();
 
 console.log(`\n${failures === 0 ? 'PASS' : 'FAIL'} — ${failures} failure(s)`);
 process.exit(failures === 0 ? 0 : 1);

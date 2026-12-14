@@ -71,19 +71,32 @@ export function floodAlert(body, health) {
   if (!Number.isFinite(asOf) || !Number.isFinite(observedAt) || !Array.isArray(body.alerts)) {
     throw Error('invalid alert feed');
   }
-  const recent = body.alerts
-    .filter(a => Number.isFinite(Date.parse(a?.ts)) && asOf - Date.parse(a.ts) < 24 * HOUR);
-  const worst = recent.filter(a => a.rule === 'wl_level' && Number.isFinite(a.value) && label(a.message_en))
-    .sort((a, b) => b.value - a.value || Date.parse(b.ts) - Date.parse(a.ts))[0];
+  let lowerBoundarySeen = false;
+  let invalid = false;
+  const recent = [];
+  for (const a of body.alerts) {
+    const ts = Date.parse(a?.ts);
+    if (!Number.isFinite(ts) || ts > asOf || typeof a.rule !== 'string') {
+      invalid = true;
+    } else if (ts <= asOf - 24 * HOUR) {
+      lowerBoundarySeen = true;
+    } else if (a.rule === 'wl_level' && (!Number.isFinite(a.value) || !label(a.message_en))) {
+      invalid = true;
+    } else {
+      recent.push({ ...a, raisedAt: ts });
+    }
+  }
+  const worst = recent.filter(a => a.rule === 'wl_level')
+    .sort((a, b) => b.value - a.value || b.raisedAt - a.raisedAt)[0];
   const base = { provider: 'FloodDash', observedAt };
   // The list has a fixed length. If all of it is recent, older rows fell off
   // the end: it can show an alert, but not the worst one, and not silence.
-  const partial = recent.length === body.alerts.length;
+  const partial = invalid || !lowerBoundarySeen;
   if (worst) {
-    return { ...base, title: label(worst.message_en), titleTh: label(worst.message_th), raisedAt: Date.parse(worst.ts), partial };
+    return { ...base, title: label(worst.message_en), titleTh: label(worst.message_th), raisedAt: worst.raisedAt, partial };
   }
   if (recent.some(a => /^(wl_|ff_)/.test(a.rule))) return { ...base, forecast: true };
-  if (partial) throw Error('alert window incomplete');
+  if (partial) return { ...base, coverageUnknown: true };
   return { ...base, none: true };
 }
 

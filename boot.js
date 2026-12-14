@@ -93,6 +93,17 @@ export const ASK = !VIEW && !MODE;
 // for the room module to finish. This is presentation, not authentication.
 if (MODE) document.body.dataset.mode = MODE;
 
+// Opt-in until the remaining legacy tools are independent. A static
+// preload would request Three even on this route.
+export const LIGHT_DESK = MODE === 'host' && VIEW === 'plan'
+  && new URLSearchParams(location.search).get('desk') === 'light';
+if (!LIGHT_DESK) {
+  const preload = document.createElement('link');
+  preload.rel = 'modulepreload';
+  preload.href = './vendor-three-0.160.0.js';
+  document.head.append(preload);
+}
+
 if (ASK) {
   try {
     document.body.dataset.door = 'open';

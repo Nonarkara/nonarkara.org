@@ -50,6 +50,9 @@ const listOf = (name) => {
 
 const CODE = new Set(listOf('CODE'));
 const SHELL = listOf('SHELL');
+const ROOM_SHELL = listOf('ROOM_SHELL');
+assert(ROOM_SHELL.includes('/app.js') && ROOM_SHELL.includes('/vendor-three-0.160.0.js'));
+assert(ROOM_SHELL.every(p => !SHELL.includes(p)), 'installing the desk must not prefetch the estate');
 
 // ── Lazy views stay lazy ─────────────────────────────────────────
 //
@@ -81,7 +84,7 @@ for (const lazy of ['/citymass.js', '/city-model.js']) {
 
 // ── The shell's files exist too ──────────────────────────────────
 {
-  const ghosts = SHELL.filter((p) => p.endsWith('.js') && !onDisk(p));
+  const ghosts = [...SHELL, ...ROOM_SHELL].filter((p) => p.endsWith('.js') && !onDisk(p));
   assert.equal(ghosts.length, 0, `the shell precaches files that do not exist: ${ghosts.join(', ')}`);
 }
 
@@ -135,6 +138,9 @@ for (const lazy of ['/citymass.js', '/city-model.js']) {
   const origin = 'https://site.example';
   const handlers = new Map();
   const storage = new Map();
+  const legacyCache = new Map([['/vendor-three-0.160.0.js', new Response('legacy GL bytes')]]);
+  let legacy = false;
+  let missingRoomFile = false;
   let network = 'online';
   runInNewContext(sw, {
     self: { location: { origin }, addEventListener: (name, fn) => handlers.set(name, fn),
@@ -145,13 +151,21 @@ for (const lazy of ['/citymass.js', '/city-model.js']) {
     },
     Response,
     caches: {
-      open: async () => ({ put: async (key, value) => storage.set(key.url || key, value) }),
+      keys: async () => legacy ? ['non-legacy'] : [],
+      open: async (name) => {
+        const entries = name === 'non-legacy' ? legacyCache : storage;
+        return {
+          put: async (key, value) => entries.set(key.url || key, value),
+          match: async (key) => entries.get(key.url || key)?.clone(),
+        };
+      },
       match: async (key) => storage.get(key.url || key)?.clone(),
     },
     fetch: async (req, options) => {
       if (network === 'offline') throw new Error('network unavailable');
       if (req.url.endsWith('/missing')) return new Response('not found', { status: 404 });
       const path = req.url.startsWith('/') ? req.url : new URL(req.url).pathname;
+      if (missingRoomFile && path === '/world.js') return new Response(null, { status: 503 });
       const revalidated = (options?.cache ?? req.cache) === 'no-cache';
       return new Response(CODE.has(path) && !revalidated ? 'stale HTTP bytes' : 'current bytes');
     },
@@ -159,7 +173,17 @@ for (const lazy of ['/citymass.js', '/city-model.js']) {
   let install;
   handlers.get('install')({ waitUntil: (promise) => { install = promise; } });
   await install;
-  assert.equal(await storage.get('/app.js').text(), 'current bytes', 'install cached stale app code');
+  assert(!storage.has('/app.js') && !storage.has('/vendor-three-0.160.0.js'));
+  assert.equal(await storage.get('/entry.js').text(), 'current bytes', 'install cached stale entry code');
+  let warm;
+  handlers.get('message')({ data: { type: 'NON_WARM_ROOM' }, source: { url: 'https://other.example/' },
+    waitUntil: promise => { warm = promise; } });
+  assert.equal(warm, undefined, 'a foreign client cannot warm the room');
+  handlers.get('message')({ data: { type: 'NON_WARM_ROOM' }, source: { url: origin + '/?view=room' },
+    waitUntil: promise => { warm = promise; } });
+  assert(await warm, 'the explicit room visit should warm its offline pack');
+  assert(storage.has('/__non_room_ready'));
+  assert.equal(await storage.get('/app.js').text(), 'current bytes', 'room pack cached stale app code');
 
   const request = (url, destination = 'script') => {
     let response;
@@ -181,6 +205,20 @@ for (const lazy of ['/citymass.js', '/city-model.js']) {
   network = 'offline';
   assert.equal(await (await request(origin + '/app.js')).text(), 'current bytes',
     'app code should still be available offline after a successful visit');
+
+  storage.clear();
+  network = 'online';
+  legacy = true;
+  missingRoomFile = true;
+  handlers.get('install')({ waitUntil: promise => { install = promise; } });
+  await assert.rejects(install, /room shell update incomplete/);
+  assert(!storage.has('/__non_room_ready'), 'an incomplete upgrade must not advertise a cached room');
+  assert.equal(await legacyCache.get('/vendor-three-0.160.0.js').clone().text(), 'legacy GL bytes');
+  missingRoomFile = false;
+  handlers.get('install')({ waitUntil: promise => { install = promise; } });
+  await install;
+  assert(storage.has('/__non_room_ready'));
+  assert.equal(await storage.get('/vendor-three-0.160.0.js').text(), 'current bytes');
 }
 
 console.log(`service worker: ${CODE.size} code paths · ${SHELL.length} shell paths · revalidation, fonts, 404 and offline fallback pass`);

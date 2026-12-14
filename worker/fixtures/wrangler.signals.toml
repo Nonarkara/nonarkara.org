@@ -1,0 +1,7 @@
+name = "nonarkara-signals-local-fixture"
+main = "signals-cron.js"
+compatibility_date = "2024-12-01"
+
+[[kv_namespaces]]
+binding = "STATUS"
+id = "00000000000000000000000000000001"
