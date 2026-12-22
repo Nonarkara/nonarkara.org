@@ -90,6 +90,7 @@ function buildCabin(THREE, dark) {
   const glow = new THREE.MeshBasicMaterial({
     color: dark ? 0x7fd4ff : 0x9ce0ff, side: THREE.DoubleSide,
   });
+  glow.userData.selfLit = true;
   // The wheel is the one thing the driver looks at. It needs an edge
   // against the dash behind it or it is a dark ellipse.
   const rimMat = new THREE.MeshBasicMaterial({

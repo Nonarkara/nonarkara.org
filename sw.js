@@ -6,7 +6,7 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-12-14-v4.70';
+const CACHE_VERSION = 'non-2026-12-22-v4.71';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -25,8 +25,9 @@ const CODE = new Set([
   '/citymass.js',                     // the city massing — the buildings under the plate
   '/city-model.js',                   // and the module that draws them
   '/constellations.js',               // the eighty-eight Modern figures — same rule
+  '/fonts.js',                       // asks for the webfonts without holding the page
   '/render-quality.js',
-  '/world-lighting.js',
+  '/world-lighting.js', '/water.js',
   '/sun-study.js',                    // the sun-path chart and the dial
   '/pavilion.js', '/glasshouse.js', '/savoye.js', '/farnsworth.js', '/fallingwater.js', '/bake-shade.js',
   '/walk.js', '/daylight.js', '/astronomy.js', '/world.js', '/poems.js', '/starlore.js', '/look.js', '/pool.js', '/interiors.js',
@@ -61,6 +62,7 @@ const SHELL = [
   '/mixedtape',
   '/styles.css',                    // v2: extracted from inline
   '/entrance.css',                  // the door's own type and colour
+  '/fonts.js',
   '/boot.js',                       // the theme and the view, before the first paint
   '/desk.js',                       // the NON OS as a document — no 3D code
   '/desk-signals.js',               // host summary and offline states
@@ -104,6 +106,7 @@ const ROOM_SHELL = [
   '/app.js',                        // v2: extracted from inline
   '/render-quality.js',             // adaptive DPR + frame pacing
   '/world-lighting.js',              // real sun position + adaptive soft shadows
+  '/water.js',                      // the pools that mirror the Pavilion
   '/discover.js',                   // pavilion discovery counter
   '/sky.js',                        // the planetarium — must work offline
   '/starcat.js',                    // 5,021 real stars — the sky, offline

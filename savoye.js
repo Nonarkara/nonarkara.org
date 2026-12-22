@@ -549,8 +549,9 @@ export function paint(M, p) {
   M.render.color.setHex(mix(p.travertine, p.chrome, 0.35));
   M.piloti.color.setHex(p.chrome);
   M.glass.color.setHex(p.water);
-  // The service floor keeps its own shadow in every light.
-  M.base.color.setHex(mix(p.bg, p.travertine, 0.22));
+  // The grass it stands on: mown, so a shade off the field around it.
+  // (It was mixed from the sky, and the villa stood in a blue puddle.)
+  M.base.color.setHex(mix(p.green, p.podium, 0.38));
   M.slab.color.setHex(p.roof);
   if (M.car) M.car.color.setHex(mix(p.bg, 0x1a1c1e, 0.55));
   // The ramp never changes. It is the one amber.

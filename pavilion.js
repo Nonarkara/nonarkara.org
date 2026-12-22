@@ -125,6 +125,9 @@ export function buildPavilion(THREE, scene, opts = {}) {
     roof: mat(C.roof),
   };
 
+  // Lit stone. It is the one warm plane here and no shadow falls on it.
+  MATS.onyx.userData.selfLit = true;
+
   const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   const edges = (w, h, d) =>
     new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), line);

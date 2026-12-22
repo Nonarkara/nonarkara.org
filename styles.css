@@ -1907,8 +1907,8 @@
       50%      { opacity: 0.55; box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
     }
 
-    .hud-eyebrow { color: inherit; opacity: 0.65; }
-    .hud-sep     { color: inherit; opacity: 0.35; }
+    .hud-eyebrow { color: inherit; }
+    .hud-sep     { color: inherit; }
     .hud-status  { color: var(--amber); }
     .hud-clock   { font-feature-settings: "tnum" 1; opacity: 0.85; }
 
@@ -1994,6 +1994,9 @@
     body.driving .menu-btn,
     body.driving .lang,
     body.driving .shortcut-hints,
+    body.driving .brand,
+    body.driving .caption,
+    body.driving .meta,
     body.driving .hint,
     body.driving .intent-line,
     body.driving .discover-chip,
@@ -2272,9 +2275,8 @@
       transition: opacity 1.5s ease 2.2s;
       z-index: 24;
       pointer-events: none;
-      mix-blend-mode: difference;
     }
-    body[data-view="room"] .shortcut-hints { opacity: 0.55; }
+    body[data-view="room"] .shortcut-hints { opacity: 1; }
 
     /* The bottom band had four things in it — a welcome line, a key
        legend, three links and three buttons — and the links were landing
@@ -3750,7 +3752,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       font-size: 9px;
       letter-spacing: 0.18em;
       color: var(--amber);
-      opacity: 0.75;
+     
       font-variant-numeric: tabular-nums;
     }
 
@@ -4012,7 +4014,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     body[data-room-light="1"] .caption,
     body[data-room-light="1"] .hint,
     body[data-room-light="1"] .meta,
-    body[data-room-light="1"] .hud-sep { opacity: 0.72; }
+    body[data-room-light="1"] .hud-sep { opacity: 1; }
 
     /* Panels and outlines need a light-ground version too, or they read
        as smudges rather than as edges. */
@@ -4037,10 +4039,11 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       background: rgba(250, 248, 243, 0.92);
       border-color: var(--amber);
     }
-    /* Amber survives both grounds — it is the one thing that never flips. */
+    /* Amber does not survive both grounds: on a noon sky it measured 1.02:1.
+       By day it is the same amber burnt darker, as it is on paper. */
     body[data-room-light="1"] .hud-status,
     body[data-room-light="1"] .hud-build,
-    body[data-room-light="1"] .nav-pad button.held { color: var(--amber); }
+    body[data-room-light="1"] .nav-pad button.held { color: var(--room-amber); }
 
     /* The brand carries an id, so it outranks the class-level flip above.
        Named explicitly rather than reaching for !important. */
@@ -4066,15 +4069,51 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     body[data-room-light="1"] .lang button { color: #14181d; }
     body[data-room-light="1"] .lang button.on { border-color: #14181d; }
     body[data-room-light="1"] .hud-chip.on,
-    body[data-room-light="1"] .hud-chip.on * { color: var(--amber); }
+    body[data-room-light="1"] .hud-chip.on * { color: var(--room-amber); }
     /* The discovery chip is a dark chip in both themes — it carries its
        own ground — so daylight's ink flip does not apply to it. Dark ink
        on a near-black chip is how "0 / 14" disappeared from the screen. */
     body[data-room-light="1"] #discover-chip,
-    body[data-room-light="1"] #discover-chip * { color: var(--amber); }
-    /* The build stamp is amber on dark; on cream it needs the deeper
-       amber or it disappears into the travertine. */
-    body[data-room-light="1"] .hud-build { color: #b45309; }
+    body[data-room-light="1"] #discover-chip * { color: var(--room-amber); }
+
+    /* ── One ink over the room ────────────────────────────────────
+       These labels were made quiet by fading them: a dim colour, then half
+       opacity over that. Over a room whose ground changes all day that is a
+       label nobody can read (1.57:1 at dusk). They are quiet by being
+       small. The ink is whole. scripts/msh/hud-contrast.mjs measures it. */
+    body[data-room-light="1"] { --room-amber: #5c2b00; }
+    /* The desk's light theme must not reach in here: at night it would put
+       near-black ink on a near-black room. The room's own light decides. */
+    body[data-view="room"] :is(.room-hud, .brand, .caption, .hint, .meta, .lang, .hud-chip, .shortcut-hints) {
+      --white: #f5f5f0; --fg: #f5f5f0; --bg: #05070b; --dim: #f5f5f0; --amber: #f59e0b;
+      --line: rgba(245, 245, 240, 0.55);
+    }
+    body[data-view="room"] :is(.room-hud, .brand, .hud-chip) { color: var(--white); }
+    /* The chosen language is told by its amber box; its letters stay ink. */
+    body[data-view="room"] .lang button.on { color: var(--white); }
+    :where(body[data-view="room"]) .lang.in button { opacity: 1; }
+    body[data-view="room"][data-room-light="1"] :is(.room-hud, .brand, .caption, .hint, .meta, .lang, .hud-chip, .shortcut-hints) {
+      --white: #14181d; --fg: #14181d; --bg: #f5f5f0; --dim: #14181d;
+      --line: rgba(20, 24, 29, 0.55);
+    }
+    /* At sunset the paving under these two lines is in shade, where neither
+       ink holds. They sit on the same pale plate the chips do. */
+    body[data-view="room"][data-room-light="1"] :is(.hint, .shortcut-hints) {
+      background: rgba(250, 248, 243, 0.72); padding: 4px 8px; margin: 0 -8px -4px;
+    }
+    body[data-room-light="1"] .hud-build { color: var(--room-amber); }
+    /* At the wheel the status line crosses the windscreen pillar and the sky
+       at once. No ink reads on both, so it carries the chips' plate. */
+    body.driving[data-room-light="1"] .hud-chip { background: rgba(236, 238, 240, 0.92); }
+    body.driving .room-hud-cluster.top-left { background: rgba(10, 14, 20, 0.92); padding: 6px 8px; margin: -6px -8px; }
+    body.driving[data-room-light="1"] .room-hud-cluster.top-left { background: rgba(236, 238, 240, 0.92); }
+    :where(body[data-view="room"]) .hint.in,
+    :where(body[data-view="room"]) .overlay .meta.in,
+    :where(body[data-view="room"]) .lang.in { opacity: 1; }
+    @media (max-width: 640px) {
+      /* Sunrise and sunset ran 7px off a 390px screen. */
+      .solar-route { letter-spacing: 0; gap: 8px; }
+    }
 
     /* ── One HUD at a time ────────────────────────────────────────
        Looking up put the sky's caption on top of the room's status
@@ -4115,14 +4154,22 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       pointer-events: none !important;
     }
 
-    /* Sky and ground are their own worlds: always dark ink off, light
-       ink on, regardless of what the room's daylight was doing. */
+    /* The sky is dark only at night. Light ink on a noon sky was 1.65:1, so
+       the hour decides here too (the rule after this pair). */
     body[data-sky="on"] .sky-hud,
     body[data-ground="on"] .ground-hud,
     body[data-sky="on"] .sky-hud *,
     body[data-ground="on"] .ground-hud * { color: #e6edf3; }
     body[data-sky="on"] .sky-exit,
     body[data-ground="on"] .sky-exit { border-color: rgba(230, 237, 243, 0.3); }
+
+    body[data-sky="on"][data-room-light="1"] .sky-hud :is(.sky-star, .sky-top, .sky-top *, .place-ask, .place-ask *, .sky-exit, .sky-exit *) { color: #14181d; opacity: 1; }
+    body[data-sky="on"][data-room-light="1"] .sky-exit { border-color: rgba(20, 24, 29, 0.55); }
+
+    /* The room's words leave before the sky's words arrive. */
+    body:is([data-sky="on"], [data-ground="on"]) :is(.room-hud, .brand, .caption, .hint, .meta, .discover-chip) {
+      transition: opacity 0.2s linear !important;
+    }
 
     /* ── The sky and the ground are their own worlds ───────────────
        The room's chrome stands down in both: a key legend and a MENU

@@ -136,3 +136,72 @@ export function buildMountains(THREE, scene) {
     },
   };
 }
+
+/**
+ * THE DAY SKY — a real one is not one colour.
+ *
+ * Overhead it is the palette's own blue. Toward the horizon it thins to the
+ * haze that the fog is made of, so the land and the air meet without a line.
+ * And the sun is in it, where the astronomy says it is: the shadows on the
+ * ground have always pointed away from something, and now it can be seen.
+ *
+ * It is drawn first and opaque: a transparent dome is sorted after the
+ * houses and paints over them. When the floor goes to glass it gives way to
+ * the scene's own background, because looking down is where the map lives.
+ */
+export function hazeFor(palette, sunAlt) {
+  const ch = (h, s) => (h >> s) & 255;
+  const mix = (a, b, t) => [16, 8, 0].reduce((o, s) =>
+    o | (Math.round(ch(a, s) + (ch(b, s) - ch(a, s)) * t) << s), 0);
+  const day = Math.max(0, Math.min(1, (sunAlt - 2) / 14));
+  const low = Math.max(0, 1 - Math.abs(sunAlt - 2) / 10);
+  return mix(mix(palette.bg, 0xe9eef0, 0.06 + 0.44 * day), 0xd08a55, low * 0.42);
+}
+
+export function buildDaySky(THREE, scene) {
+  const uniforms = {
+    zenith: { value: new THREE.Color() },
+    haze: { value: new THREE.Color() },
+    sunDir: { value: new THREE.Vector3(0, -1, 0) },
+    sunUp: { value: 0 },
+    behind: { value: new THREE.Color() },
+    room: { value: 1 },
+  };
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(900, 48, 32),
+    new THREE.ShaderMaterial({
+      uniforms, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      vertexShader: `varying vec3 vDir;
+void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 zenith, haze, sunDir, behind; uniform float sunUp, room; varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  float up = max(d.y, 0.0);
+  vec3 c = mix(haze, zenith, 1.0 - exp(-up * 5.5));
+  float s = max(dot(d, sunDir), 0.0);
+  vec3 warm = mix(vec3(1.0, 0.62, 0.34), vec3(1.0, 0.97, 0.90), smoothstep(0.03, 0.35, sunDir.y));
+  c = mix(c, warm, sunUp * (0.34 * pow(s, 90.0) + 0.16 * pow(s, 10.0)));
+  // Half a degree across, as it is, with an edge a pixel can hold.
+  c = mix(c, vec3(1.0, 0.98, 0.93), sunUp * smoothstep(0.99992, 0.99997, s));
+  gl_FragColor = vec4(mix(behind, c, room), 1.0);
+  #include <colorspace_fragment>
+  // Half a step of grain on the finished colour, or a gradient this wide
+  // shows its 8-bit bands. Before the conversion it was six steps at night.
+  gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+}`,
+    }));
+  dome.name = 'day-sky';
+  dome.renderOrder = -100;
+  dome.frustumCulled = false;
+  scene.add(dome);
+  return {
+    dome, uniforms,
+    set(palette, sun, hazeHex) {
+      uniforms.zenith.value.setHex(palette.bg);
+      uniforms.haze.value.setHex(hazeHex);
+      const alt = sun.alt * Math.PI / 180, az = sun.az * Math.PI / 180;
+      uniforms.sunDir.value.set(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt));
+      uniforms.sunUp.value = Math.max(0, Math.min(1, (sun.alt + 1) / 3));
+    },
+  };
+}

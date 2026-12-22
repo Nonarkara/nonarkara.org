@@ -298,6 +298,7 @@ function barcelonaLamp(THREE, mats, x, z) {
   const globe = new THREE.Mesh(
     new THREE.SphereGeometry(0.20, 18, 12),
     new THREE.MeshBasicMaterial({ color: 0xf2efe8 }));
+  globe.material.userData.selfLit = true;
   globe.position.set(0, 1.92, 0);
   g.add(globe);
   g.position.set(x, 0, z);

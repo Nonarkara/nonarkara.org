@@ -3,7 +3,10 @@ import {
   moonPhase, solarEvents, sunHorizontal,
 } from './astronomy.js';
 import { visibilityFor } from './sky.js';
-import { KHAO_YAI_BEARING, khaoYaiHeight, ridgeHeight } from './world.js';
+import * as THREE from './vendor-three-0.160.0.js';
+import { buildDaySky, hazeFor, KHAO_YAI_BEARING, khaoYaiHeight, ridgeHeight } from './world.js';
+import { paletteFor } from './daylight.js';
+import { sunVector } from './world-lighting.js';
 
 const BANGKOK = { lat: 13.7563, lon: 100.5018 };
 
@@ -50,5 +53,22 @@ assert(KHAO_YAI_BEARING > 40 && KHAO_YAI_BEARING < 65, 'Khao Yai sits north-east
 assert(khaoYaiHeight(-10) > khaoYaiHeight(-35), 'the west shoulder rises from the horizon');
 assert(khaoYaiHeight(9) > khaoYaiHeight(0), 'the eastern shoulder stands above the saddle');
 assert.equal(khaoYaiHeight(80), khaoYaiHeight(40), 'the profile is bounded');
+
+// The day sky is drawn first and solid. A transparent dome is sorted after
+// the houses and paints over every one of them.
+{
+  const scene = new THREE.Scene();
+  const sky = buildDaySky(THREE, scene);
+  assert.equal(sky.dome.material.transparent, false, 'the sky is behind the houses');
+  assert(sky.dome.renderOrder < -20, 'and behind the mountains');
+  sky.set(paletteFor(30, true), { alt: 30, az: 140 }, 0xffffff);
+  const v = sunVector(30, 140, 1);
+  assert(sky.uniforms.sunDir.value.distanceTo(new THREE.Vector3(v.x, v.y, v.z)) < 1e-6,
+    'the sun you see is the sun that throws the shadow');
+  const luma = (h) => 0.3 * (h >> 16) + 0.59 * ((h >> 8) & 255) + 0.11 * (h & 255);
+  const noon = paletteFor(50, true), night = paletteFor(-30, false);
+  assert(luma(hazeFor(noon, 50)) > luma(noon.bg), 'the horizon is paler than the zenith by day');
+  assert(luma(hazeFor(night, -30)) < 40, 'and stays dark at night');
+}
 
 console.log('world: all checks passed · real rise/set · phased moon · night stars · mountain horizon');

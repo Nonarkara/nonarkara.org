@@ -204,6 +204,7 @@ export function buildProps(THREE, scene, opts = {}) {
     lightBox:new THREE.MeshBasicMaterial({ color: dark ? 0x1c2228 : 0x2b333a, side: THREE.DoubleSide }),
     lamp:    new THREE.MeshBasicMaterial({ color: 0xffd479, side: THREE.DoubleSide }),
   };
+  mats.lamp.userData.selfLit = true;
 
   const group = new THREE.Group();
   const objects = [];

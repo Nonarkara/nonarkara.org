@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import * as THREE from './vendor-three-0.160.0.js';
-import { buildWorldLighting, shadowMapSizeFor, sunVector } from './world-lighting.js';
+import { buildWorldLighting, faceLight, shadowMapSizeFor, sunVector } from './world-lighting.js';
 
 assert.equal(shadowMapSizeFor({ width: 390, height: 844, deviceMemory: 4, coarsePointer: true }), 1024,
   'phones use a stable 1024px shadow map');
@@ -33,4 +33,41 @@ assert(Math.abs(north.z + 100) < 1e-6 && Math.abs(north.x) < 1e-6, 'north is -Z'
 const noon = sunVector(90, 180, 100);
 assert(Math.abs(noon.y - 100) < 1e-6, 'zenith is +Y');
 
-console.log('world-lighting: all checks passed · phone/desktop maps · real sun axes');
+// The surfaces read the sun's own map, so its camera must cover the estate
+// from the first frame. Three refreshes it only when it makes the map itself.
+assert(Math.abs(lit.sun.shadow.camera.projectionMatrix.elements[0] - 1 / 115) < 1e-9,
+  'the sun lights the whole estate, not ten metres of it');
+
+// The sun may only take light away: never brighter than the palette, and
+// exactly the palette on a face that looks at it.
+const up = { x: 0, y: 1, z: 0 }, down = { x: 0, y: -1, z: 0 };
+for (const alt of [2, 15, 40, 75]) for (const az of [0, 110, 240]) {
+  const s = sunVector(alt, az, 1);
+  assert(Math.abs(faceLight(s, s) - 1) < 1e-9, 'full sun is the palette colour');
+  for (const n of [up, down, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }]) for (const day of [0, 0.5, 1]) {
+    const open = faceLight(n, s, 1, day), shut = faceLight(n, s, 0, day);
+    assert(open <= 1 && shut <= open && shut > 0.3, 'shade is darker, never black, never a boost');
+  }
+}
+assert(faceLight(down, sunVector(50, 180, 1)) < 0.5, 'a soffit is in shade');
+assert.equal(faceLight(up, up, 1, 0), 1, 'at night a level surface keeps its colour');
+
+// Which materials learn it: solid flat ones. Not lamps, pictures or glass.
+const paint = (extra = {}) => new THREE.MeshBasicMaterial(extra);
+const glass = paint({ transparent: true, opacity: 0.2 }), photo = paint({ map: new THREE.Texture() });
+const lampMat = paint(), stone = paint();
+lampMat.userData.selfLit = true;
+const mixed = new THREE.Group();
+for (const m of [glass, photo, lampMat, stone, stone]) mixed.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
+const room = buildWorldLighting(THREE, { shadowMap: {} }, new THREE.Scene(), { roots: [mixed] });
+assert.equal(room.surfaceCount, 1, 'one stone, taught once');
+const shader = { uniforms: {}, ...THREE.ShaderLib.basic };
+shader.uniforms = {};
+stone.onBeforeCompile(shader);
+assert(shader.vertexShader.includes('vSunNormal = ') && shader.fragmentShader.includes('sunVisible(vSunPos') &&
+  shader.fragmentShader.includes('outgoingLight *='), 'the vendored shader still has the places we write into');
+assert.equal(shader.uniforms.sunMap.value, room.sun.shadow.map.texture, 'walls and ground read one map');
+room.setSun({ alt: -5, az: 250 });
+assert.equal(room.uniforms.sunDay.value, 0, 'a sun that has set shades nothing');
+
+console.log('world-lighting: all checks passed · phone/desktop maps · real sun axes · shade never brightens');

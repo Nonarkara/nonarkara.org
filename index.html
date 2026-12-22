@@ -84,7 +84,13 @@
     // A heal that cannot tell whether the build is stale must do nothing.
     // Guessing wrong costs the reader their caches, their worker, and
     // their place on the page.
-    window.addEventListener('load', () => {
+    // 'load' waits for every stylesheet, the font server's included. When that
+    // server stalls the repair must still run, so it starts four seconds after
+    // the document is ready if 'load' has not come by then.
+    let __healing = false;
+    const __heal = () => {
+      if (__healing) return;
+      __healing = true;
       setTimeout(async () => {
         try {
           await window.__nonEntryReady;
@@ -137,7 +143,9 @@
           location.replace('/?' + _sp.toString());
         } catch (_) { /* offline — keep whatever build we have */ }
       }, 1500);
-    });
+    };
+    window.addEventListener('load', __heal);
+    document.addEventListener('DOMContentLoaded', () => setTimeout(__heal, 4000));
 
     // No service worker on localhost. It caches the shell, then serves it
     // back over your own edits, so every reload during development shows
@@ -167,7 +175,9 @@
   <!-- Fonts: Latin + Thai + CJK (Ma Shan Zheng for calligraphic Chinese) -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;700&family=JetBrains+Mono:wght@300;400&family=Josefin+Sans:wght@300;700&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;700&display=swap" rel="stylesheet"/>
+  <link rel="preload" as="style" data-webfonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;700&family=JetBrains+Mono:wght@300;400&family=Josefin+Sans:wght@300;700&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;700&display=swap"/>
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;700&family=JetBrains+Mono:wght@300;400&family=Josefin+Sans:wght@300;700&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;700&display=swap"/></noscript>
+  <script async src="/fonts.js"></script>
 
   <link rel="stylesheet" href="styles.css"/>
 
@@ -191,7 +201,7 @@
     }
   }
   </script>
-  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0da324da0e204440a172088c0fafc92c"}'></script>
+  <script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0da324da0e204440a172088c0fafc92c"}'></script>
 <link rel="stylesheet" href="entrance.css">
 </head>
 <body data-lang="en">

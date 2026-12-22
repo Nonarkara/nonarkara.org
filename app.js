@@ -15,7 +15,7 @@ import { sunAltitude, paletteFor, fetchWeather, makeRain } from './daylight.js';
 import {
   cardinal as astroCardinal, moonHorizontal, moonPhase, solarEvents, sunHorizontal,
 } from './astronomy.js';
-import { buildMountains } from './world.js';
+import { buildDaySky, buildMountains, hazeFor } from './world.js';
 import { buildYard, PITCH, COURT } from './yard.js';
 import { buildCybertruck, Drive, TRUCK } from './drive.js';
 import { buildProps, tickProps } from './props.js';
@@ -32,6 +32,7 @@ import { poemForDate } from './poems.js';
 import * as STARLORE_MOD from './starlore.js';
 import { AdaptiveResolution, preferredPixelRatio } from './render-quality.js';
 import { buildWorldLighting } from './world-lighting.js';
+import { buildWater } from './water.js';
 import { setupSunStudy } from './sun-study.js';
 // The desk and the words it is written in live in their own modules, so
 // the desk can be painted without the room's megabyte of 3D code. The
@@ -584,7 +585,13 @@ const HAS_ROOM = (() => {
 //                  fallback), deadline-based Focus clock shared across desk
 //                  and room, and opt-in lightweight desk (?host&view=plan&desk=light)
 //                  with separated SW room-pack warming.
-const NON_VERSION = '4.70';
+// 4.71 (2026-12-22) the sun reaches the walls. Every solid surface now has a
+//                  lit side and a shaded one, and takes the shadow of what
+//                  stands in front of it; the pools mirror the Pavilion; the
+//                  sky has a horizon and the sun is in it; the plain is land.
+//                  Every label over the room reads at 4.5:1 at any hour, and
+//                  a stalled font server no longer stops the site starting.
+const NON_VERSION = '4.71';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -936,6 +943,8 @@ let PAVILION = null;
 let POOL = null;
 let GLASS = null, SAVOYE = null, FARNSWORTH = null, FALLINGWATER = null, MOUNTAINS = null;
 let WORLD_LIGHTING = null;
+let DAY_SKY = null;
+let WATER = null;
 // Every building on the site, nearest-first lookups included. The
 // Pavilion is at the origin because it was here first and everything
 // else — the poem, the rain, the spawn — is measured from it.
@@ -1062,6 +1071,8 @@ if (WEBGL_OK) {
   // building and inside the star dome, so they never collide with a walk.
   MOUNTAINS = buildMountains(THREE, scene);
   window.__mountains = MOUNTAINS;
+  DAY_SKY = buildDaySky(THREE, scene);
+  window.__daySky = DAY_SKY;
 
   _themeRedrawHooks.push(() => {
     // Rebuild materials in place rather than the whole building.
@@ -1197,6 +1208,7 @@ if (!(navigator.deviceMemory && navigator.deviceMemory <= 2)) {
       const { loadGlb } = await import('./glb-lite.js');
       const hero = await loadGlb(THREE, `/models/cybertruck.glb?v=${NON_VERSION}`);
       TRUCK_BUILD.useHeroExterior(hero);
+      WORLD_LIGHTING?.addSurfaces(TRUCK_BUILD.group);
     } catch (_) { /* the procedural truck is the visible failure state */ }
   });
 }
@@ -1385,6 +1397,17 @@ WORLD_LIGHTING = renderer ? buildWorldLighting(THREE, renderer, scene, {
   detailPreview,
 }) : null;
 window.__worldLighting = WORLD_LIGHTING;
+
+// The two pools are one mirror. A phone gets a smaller one.
+if (renderer && PAVILION) {
+  WATER = buildWater(THREE, {
+    renderer, scene, camera, pools: PLAN.pools, level: 0.02,
+    material: PAVILION.materials.water,
+    mirrored: [PAVILION.group, MOUNTAINS?.group, DAY_SKY?.dome],
+    size: window.matchMedia('(pointer: coarse)').matches ? 512 : 1024,
+  });
+  window.__water = WATER;
+}
 
 // Where a shot can score. Goals are planes; hoops are rings.
 const GOALS = [-1, 1].map(s => ({
@@ -5806,6 +5829,12 @@ function animate() {
   // Camera dolly
   updateDolly();
 
+  if (DAY_SKY) {
+    DAY_SKY.dome.position.copy(camera.position);
+    DAY_SKY.uniforms.room.value = 1 - GROUND_BLEND;
+    DAY_SKY.uniforms.behind.value.copy(scene.background);
+  }
+  WATER?.render(frameNow, 1 - GROUND_BLEND);
   renderer.render(scene, camera);
   // The room is on the screen now — reveal the canvas. Done once: the
   // class stays for the life of the page.
@@ -7794,10 +7823,17 @@ if (WEBGL_OK && PAVILION) {
     else scene.background = _worldBg.clone();
     // Fog has to follow the sky or the far buildings sit in last
     // night's haze at noon.
-    if (scene.fog) scene.fog.color.setHex(p.bg);
-    // The plain is the ground under every building: a shade off the sky,
-    // so there is a horizon rather than a void.
-    if (window.__plainMat) window.__plainMat.color.setHex(mixHex(p.bg, p.podium, 0.35));
+    // It follows the haze at the foot of the sky, which is what fog is.
+    const sunNow = WORLD_STATE?.sun ?? { alt: -30, az: 0 };
+    const haze = hazeFor(p, sunNow.alt);
+    if (scene.fog) scene.fog.color.setHex(haze);
+    DAY_SKY?.set(p, sunNow, haze);
+    // The plain is the ground under every building. It was a shade off the
+    // sky, which by day made it a pale blue sea with five houses afloat on
+    // it. It is dry grass now: the estate's own green, let down with stone.
+    // The distance still dissolves, because the fog takes it to the haze.
+    if (window.__plainMat) window.__plainMat.color.setHex(
+      mixHex(mixHex(p.green, p.podium, 0.42), p.travertine, 0.25));
     if (window.__plainGridMat) window.__plainGridMat.color.setHex(p.line);
     // The city below uses fixed dark ink against the map photograph.
     // Re-applying it here restores the invariant if a renderer or debug

@@ -120,6 +120,7 @@ export function buildYard(THREE, scene, opts = {}) {
     steel: new THREE.MeshBasicMaterial({ color: dark ? 0x8e9aa6 : 0xaab4bd, side: THREE.DoubleSide }),
     ball:  new THREE.MeshBasicMaterial({ color: 0xf59e0b }),
   };
+  MATS.ball.userData.selfLit = true;
 
   const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 
