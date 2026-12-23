@@ -7,7 +7,11 @@ const site = await ownPort();
 const browser = await (await loadChromium()).launch({ executablePath: chromeExecutable(),
   args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
-  const page = await browser.newPage({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  // 15:00 below is the site's afternoon. setTime() speaks the visitor's
+  // clock, and CI visitors live in UTC, where 15:00 is 22:00 in Bangkok
+  // and the sun has already set — a night wall cannot show a shadow.
+  const page = await browser.newPage({ viewport: { width: 640, height: 400 },
+    timezoneId: 'Asia/Bangkok', serviceWorkers: 'block', reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (/THREE\.WebGLProgram|GL_INVALID|feedback loop/i.test(m.text())) errors.push(m.text().slice(0, 400)); });
