@@ -26,7 +26,7 @@ for (const directive of [
 
 const inlineScripts = [index, mixtape].flatMap((html) =>
   [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]));
-assert.equal(inlineScripts.length, 3, 'review CSP hashes when inline script count changes');
+assert.equal(inlineScripts.length, 4, 'review CSP hashes when inline script count changes');
 for (const source of inlineScripts) {
   const hash = `sha256-${createHash('sha256').update(source).digest('base64')}`;
   assert(headers.includes(`'${hash}'`), `CSP is missing inline script hash ${hash}`);

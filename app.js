@@ -591,7 +591,10 @@ const HAS_ROOM = (() => {
 //                  sky has a horizon and the sun is in it; the plain is land.
 //                  Every label over the room reads at 4.5:1 at any hour, and
 //                  a stalled font server no longer stops the site starting.
-const NON_VERSION = '4.71';
+// 4.72 (2026-12-23) the room's code is asked for in one round, before the
+//                  styles, and Three is the smaller upstream build: a slow
+//                  phone reaches the room sooner.
+const NON_VERSION = '4.72';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by

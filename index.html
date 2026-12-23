@@ -172,10 +172,39 @@
     }
   </script>
 
+  <!-- The import map first: some browsers refuse one after any module has
+       been asked for. Then the room's whole module list, in one round,
+       without waiting for the styles below: a module's imports are only
+       found once it has arrived, so a slow phone used to fetch app.js and
+       only then learn about the other forty. boot, common and ioc
+       are the theme and the desk's words, wanted by every route; the light
+       desk asks for nothing else. They are not static links because
+       Pages turns those into a Link header, which arrives before the import
+       map. The rest yields to the styles. test-preload.mjs keeps the list
+       equal to the real import graph. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor-three-0.160.0.js"
+    }
+  }
+  </script>
+  <script>{
+    const ask = (list, fetchPriority) => { for (const m of list.trim().split(/\s+/)) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', fetchPriority, href: `./${m}.js` })); };
+    ask('boot common ioc', 'auto');
+    if (new URLSearchParams(location.search).get('desk') !== 'light') ask(`
+      app vendor-three-0.160.0 focus-ui focus-session desk-actions discover pavilion
+      bake-shade pool interiors glasshouse savoye farnsworth fallingwater walk look daylight
+      astronomy world yard drive autopilot vision props rng cv-overlay side-cam crt arcade
+      balls exhibit poems starlore render-quality world-lighting water sun-study
+      desk-signals
+    `, 'low');
+  }</script>
+
   <!-- Fonts: Latin + Thai + CJK (Ma Shan Zheng for calligraphic Chinese) -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
-  <link rel="preload" as="style" data-webfonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;700&family=JetBrains+Mono:wght@300;400&family=Josefin+Sans:wght@300;700&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;700&display=swap"/>
+  <link rel="preload" as="style" fetchpriority="low" data-webfonts href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;700&family=JetBrains+Mono:wght@300;400&family=Josefin+Sans:wght@300;700&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;700&display=swap"/>
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;700&family=JetBrains+Mono:wght@300;400&family=Josefin+Sans:wght@300;700&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;700&display=swap"/></noscript>
   <script async src="/fonts.js"></script>
 
@@ -187,20 +216,6 @@
        Byte-identical to jsDelivr's qrcode-generator@1.4.4, same SRI. -->
   <script src="vendor-qrcode-1.4.4.js"
           integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz"></script>
-  <!-- The first module, and the desk's words and data, are fetched with
-       the page, not after it: a module's imports are only discovered once
-       the module itself has been parsed, so without this the theme was
-       still in flight when the document was ready. -->
-  <link rel="modulepreload" href="./boot.js"/>
-  <link rel="modulepreload" href="./common.js"/>
-  <link rel="modulepreload" href="./ioc.js"/>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "./vendor-three-0.160.0.js"
-    }
-  }
-  </script>
   <script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0da324da0e204440a172088c0fafc92c"}'></script>
 <link rel="stylesheet" href="entrance.css">
 </head>

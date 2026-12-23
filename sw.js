@@ -6,7 +6,7 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-12-22-v4.71';
+const CACHE_VERSION = 'non-2026-12-23-v4.72';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -19,7 +19,7 @@ const CODE = new Set([
   '/focus-ui.js',                      // the desk's standalone Focus controls
   '/entry.js', '/desk-actions.js',      // desk/room routing and shared actions
   '/entrance.css',                    // the door's own type and colour — it is not in styles.css
-  '/vendor-three-0.160.0.js',         // pinned by name, but still the app's own code
+  '/vendor-three-0.160.0.js',         // upstream's own three.module.min.js; pinned by name, but still the app's own code
   '/vendor-qrcode-1.4.4.js',          // the contact card's QR; self-hosted, see index.html
   '/starcat.js',                      // 5,021 real stars, fetched on the first look up
   '/citymass.js',                     // the city massing — the buildings under the plate
