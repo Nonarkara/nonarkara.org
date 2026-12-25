@@ -1,6 +1,6 @@
 // สมาธิ and the estate at rest. Rules first, then one real browser pass.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { WORKS, workFor, horizonOn } from './smaciti.js';
 import { mishear, SIGN } from './quiet.js';
 import { SECRETS } from './discover.js';
@@ -34,12 +34,13 @@ for (let turn = 0; turn < 4; turn++) {
 assert.equal(SIGN.words[s.at], 'สมาธิ', 'and it settles there');
 for (const id of ['smaciti', 'drop', 'still']) assert(SECRETS.some((x) => x.id === id));
 
-// The Gallery was black for every visitor: the policy refused the museums.
-const policy = readFileSync('_headers', 'utf8').match(/img-src([^;]*)/)[1];
+// The Gallery was black for every visitor: museums refuse other people's
+// pages. Every painting is ours to serve, light enough for a phone, sourced.
 for (const a of JSON.parse(readFileSync('art-manifest.json', 'utf8'))) {
-  for (const url of [a.image, a.thumb]) assert(policy.includes(new URL(url).origin), `${new URL(url).host} is blocked by img-src`);
+  assert.equal(a.image, `/gallery/${a.id}.webp`, 'no painting is borrowed from another server');
+  assert(statSync(`.${a.image}`).size < 450_000, `${a.id} is missing or too heavy`);
+  assert(a.source.startsWith('https://') && a.license === 'CC0', `${a.id} says where it came from`);
 }
-assert(policy.includes('https://images2.metmuseum.org'), 'the Met redirects its images there');
 
 const { loadChromium, chromeExecutable } = await import('./scripts/msh/playwright.mjs');
 const { ownPort } = await import('./scripts/msh/own-port.mjs');
@@ -107,6 +108,19 @@ try {
   assert(!asked.some((p) => /three|app\.js|quiet|pavilion/.test(p)), 'the light desk still loads no room');
   assert.deepEqual(errors, []);
 
+  // Opened for real, the Gallery shows a painting; with none to be had it stops asking.
+  for (const offline of [false, true]) {
+    const wall = await browser.newPage();
+    let tries = 0;
+    await wall.route('**/gallery/*', (r) => { tries++; return offline ? r.abort() : r.continue(); });
+    await wall.goto(`${site.base}/?host&view=plan`, { waitUntil: 'commit' });
+    await wall.waitForFunction(() => document.body?.dataset.appReady === '1', null, { timeout: 60000 });
+    await wall.evaluate(() => document.getElementById('hud-frame').click());
+    if (!offline) await wall.waitForFunction(() => document.getElementById('frame-img').naturalWidth > 800, null, { timeout: 10000 });
+    else { await wall.waitForTimeout(3000); assert(tries > 0 && tries <= 47, `${tries} requests for 47 paintings`); }
+    await wall.close();
+  }
+
   // What wakes the resting room must not also press something it could not show.
   const room = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const finger = await room.context().newCDPSession(room);
@@ -135,4 +149,4 @@ try {
   await room.evaluate(() => { __sleep(); document.dispatchEvent(new CustomEvent('smaciti:open')); });
   await awake();
 } finally { await browser.close(); site.stop(); }
-console.log('smaciti: all checks passed · 7 works · the horizon lines up · the sign waits its turn · the Gallery is allowed its paintings');
+console.log('smaciti: all checks passed · 7 works · the horizon lines up · the sign waits its turn · the Gallery owns its paintings');

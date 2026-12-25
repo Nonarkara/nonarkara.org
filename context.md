@@ -53,7 +53,7 @@ v3.0–v3.1 shipped real backend organs (fleet history, braind, Worker capture q
 - `smaciti.js` is the takeover (button on the desk, `Z`, the palette, the drawer). It must stay free of room imports: the light desk loads it. Whatever closes the dialog, only `restore()` puts the page back.
 - `quiet.js` is its half of the estate: the sign that mishears "smart city" only while nobody is looking, the day's picture over the court pool, and the rest state after 30 s.
 - One work a weekday, in `zen/`, credited in `zen/CREDITS.md`. Public domain, never AI-made, no lotus, no stacked stones.
-- The Gallery was black for visitors because `img-src` in `_headers` did not name the museums. `test-smaciti.mjs` now ties every host in `art-manifest.json` to that policy.
+- The Gallery was black for visitors: our image policy blocked the museums, and the Art Institute refuses cross-site requests anyway. The 47 CC0 works now live in `/gallery`, each with its museum page in `art-manifest.json`.
 
 ## Conservation law
 

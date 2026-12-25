@@ -600,9 +600,10 @@ const HAS_ROOM = (() => {
 //                  line, and the line becomes the horizon of the day's one
 //                  picture. In the estate: a sign that mishears "smart city",
 //                  that picture over the court pool, water you can touch, and
-//                  a room that goes quiet when you do. The Gallery shows its
-//                  paintings again: the page's own policy had blocked them.
-const NON_VERSION = '4.73';
+//                  a room that goes quiet when you do.
+// 4.74 (2026-12-26) The Gallery hangs its own paintings: 47 CC0 works, under
+//                  450 KB each, no museum server between them and you.
+const NON_VERSION = '4.74';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -4777,6 +4778,8 @@ document.getElementById('pga-share')?.addEventListener('click', async () => {
 // fades in, 20s rotation, 25-min countdown in the corner. Hold ✕
 // for 3s to exit. Caption auto-hides after 5s, comes back on tap.
 // Manifest = /art-manifest.json (Met + Art Institute Chicago, CC0).
+// The files are ours, in /gallery: the museums refuse or redirect images
+// asked for by another site, and their originals run to 15 MB.
 const FRAME = {
   duration: 25 * 60,        // 25 minutes
   perImage: 20,             // seconds per artwork
@@ -4822,7 +4825,7 @@ function showFrameMeta() {
     if (frameEl) frameEl.classList.add('captionless');
   }, 5000);
 }
-function nextFrameImage() {
+function nextFrameImage(misses = 0) {
   if (!FRAME.shuffled.length) return;
   const w = FRAME.shuffled[FRAME.idx % FRAME.shuffled.length];
   FRAME.idx++;
@@ -4838,11 +4841,8 @@ function nextFrameImage() {
     // give the DOM a tick before fading in
     requestAnimationFrame(() => { img.style.opacity = '1'; });
   };
-  // Fall back if the high-res fails — try the thumb
-  next.onerror = () => {
-    if (next.src !== w.thumb) { next.src = w.thumb; }
-    else { /* skip — try next */ nextFrameImage(); }
-  };
+  // Try the next one, but only once round: offline, every one of them fails.
+  next.onerror = () => { if (misses + 1 < FRAME.shuffled.length) nextFrameImage(misses + 1); };
   next.src = w.image;
   if (cap) {
     cap.querySelector('.title').textContent  = w.title;
@@ -4870,7 +4870,7 @@ async function openFrame() {
     if (FRAME.remaining <= 0) closeFrame();
   }, 1000);
   clearInterval(FRAME.slideHandle);
-  FRAME.slideHandle = setInterval(nextFrameImage, FRAME.perImage * 1000);
+  FRAME.slideHandle = setInterval(() => nextFrameImage(), FRAME.perImage * 1000);
 }
 function closeFrame() {
   const el = document.getElementById('frame');
