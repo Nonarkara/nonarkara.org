@@ -20,6 +20,7 @@ import { openUrlModal } from './desk-actions.js';
 import { IOC, IOC_CAPTURED, IOC_COUNT } from './ioc.js';
 import './desk-signals.js';
 import './focus-ui.js';
+import './smaciti.js';
 
 // ── A desk named in the URL opens NOW ──────────────────────────
 //

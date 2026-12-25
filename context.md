@@ -47,6 +47,14 @@ v3.0–v3.1 shipped real backend organs (fleet history, braind, Worker capture q
 
 **Architizer / SketchUp icons (2026-08-07):** No local `.skp` files found on this machine. Estate icons are procedural plans from the same numbers the walk collides against — never Warehouse megabyte meshes. Candidates if asked next: Church of the Light, Ronchamp.
 
+## สมาธิ (v4.73, 2026-12-26)
+
+- **Design read:** the whole screen flattens to one line, and the line is the horizon of one quiet picture. Nothing else on it. Reference: a museum wall with one work and a small label.
+- `smaciti.js` is the takeover (button on the desk, `Z`, the palette, the drawer). It must stay free of room imports: the light desk loads it. Whatever closes the dialog, only `restore()` puts the page back.
+- `quiet.js` is its half of the estate: the sign that mishears "smart city" only while nobody is looking, the day's picture over the court pool, and the rest state after 30 s.
+- One work a weekday, in `zen/`, credited in `zen/CREDITS.md`. Public domain, never AI-made, no lotus, no stacked stones.
+- The Gallery was black for visitors because `img-src` in `_headers` did not name the museums. `test-smaciti.mjs` now ties every host in `art-manifest.json` to that policy.
+
 ## Conservation law
 
 `visitor experience = host OS XOR guest Pavilion` on first entry; both remain reachable by toggle. Host never loses the all-day OS. Guest never lands in a private dashboard that isn't for them.

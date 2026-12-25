@@ -6,7 +6,7 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-12-23-v4.72';
+const CACHE_VERSION = 'non-2026-12-26-v4.73';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -17,6 +17,8 @@ const CODE = new Set([
   '/desk-signals.js',                  // public desk signals, not their live response
   '/focus-session.js',                 // local deadline/phase state
   '/focus-ui.js',                      // the desk's standalone Focus controls
+  '/smaciti.js',                       // สมาธิ: the one control that puts the screen down
+  '/quiet.js',                         // the estate at rest: the sign, the picture, the water
   '/entry.js', '/desk-actions.js',      // desk/room routing and shared actions
   '/entrance.css',                    // the door's own type and colour — it is not in styles.css
   '/vendor-three-0.160.0.js',         // upstream's own three.module.min.js; pinned by name, but still the app's own code
@@ -68,6 +70,7 @@ const SHELL = [
   '/desk-signals.js',               // host summary and offline states
   '/focus-session.js',              // Focus also works from the offline shell
   '/focus-ui.js',                   // the offline shell must wire Focus
+  '/smaciti.js',                    // สมาธิ, on every desk
   '/common.js',                     // the words, the data, the theme
   '/ioc.js',                        // the IOC wall
   '/manifest.webmanifest',
@@ -108,6 +111,7 @@ const ROOM_SHELL = [
   '/world-lighting.js',              // real sun position + adaptive soft shadows
   '/water.js',                      // the pools that mirror the Pavilion
   '/discover.js',                   // pavilion discovery counter
+  '/quiet.js',                      // the sign, the picture, the water, the rest
   '/sky.js',                        // the planetarium — must work offline
   '/starcat.js',                    // 5,021 real stars — the sky, offline
   '/constellations.js',             // the figures on those stars — offline too

@@ -27,6 +27,8 @@ export function buildWater(THREE, { renderer, scene, camera, pools, level, mater
     mirrorMatrix: { value: new THREE.Matrix4() },
     mirrorOn: { value: 0 },
     mirrorTime: { value: 0 },
+    mirrorCalm: { value: 1 },            // 1 a breeze, 0 a mirror
+    mirrorDrops: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, -99)) }, // x, z, when
   };
   // The pool keeps its palette colour and its place in the ground-to-glass
   // fade; the reflection is laid into that material rather than over it.
@@ -42,18 +44,28 @@ vMirror = mirrorMatrix * vec4(vMirrorPos, 1.0);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D mirrorMap;
-uniform float mirrorOn, mirrorTime;
+uniform float mirrorOn, mirrorTime, mirrorCalm;
+uniform vec3 mirrorDrops[4];
 varying vec4 vMirror; varying vec3 vMirrorPos;`)
       .replace('#include <opaque_fragment>', `{
   vec3 toEye = normalize(cameraPosition - vMirrorPos);
   // A still pool, not a sea: two slow swells, a few millimetres tall.
   vec2 swell = vec2(
     sin(vMirrorPos.x * 2.1 + vMirrorPos.z * 1.3 + mirrorTime * 0.9),
-    sin(vMirrorPos.z * 2.7 - vMirrorPos.x * 0.8 + mirrorTime * 0.7)) * 0.0006;
+    sin(vMirrorPos.z * 2.7 - vMirrorPos.x * 0.8 + mirrorTime * 0.7)) * 0.0006 * mirrorCalm;
+  // A touch: three rings walking outward, spent in about four seconds.
+  float crest = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 off = vMirrorPos.xz - mirrorDrops[i].xy;
+    float age = mirrorTime - mirrorDrops[i].z, d = length(off), r = d - age * 0.85;
+    float a = step(0.0, age) * exp(-age * 0.8) * exp(-r * r * 9.0) * sin(r * 21.0);
+    swell += off / max(d, 0.05) * a * 0.03;
+    crest += a;
+  }
   vec3 seen = texture2D(mirrorMap, vMirror.xy / vMirror.w + swell).rgb;
   // Fresnel: straight down you see the water, along it you see the wall.
   float k = 0.10 + 0.72 * pow(1.0 - clamp(toEye.y, 0.0, 1.0), 2.2);
-  outgoingLight = mix(outgoingLight, seen, k * mirrorOn);
+  outgoingLight = mix(outgoingLight, seen, k * mirrorOn) + vec3(max(crest, 0.0) * 0.3 * mirrorOn);
 }
 #include <opaque_fragment>`);
   };
@@ -79,8 +91,15 @@ varying vec4 vMirror; varying vec3 vMirrorPos;`)
     return boxes.some((b) => b.distanceToPoint(camera.position) < REACH && frustum.intersectsBox(b));
   };
 
+  let nextDrop = 0;
   return {
     uniforms, target, inView,
+    /** Touch the water. With reduced motion the pool stays as it is. */
+    drop(x, z) {
+      if (still) return;
+      uniforms.mirrorDrops.value[nextDrop].set(x, z, uniforms.mirrorTime.value);
+      nextDrop = (nextDrop + 1) % 4;
+    },
     /** @param room 1 when the room is whole, 0 when it has gone to glass */
     render(now, room = 1) {
       camera.updateMatrixWorld();

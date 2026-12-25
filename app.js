@@ -33,6 +33,8 @@ import * as STARLORE_MOD from './starlore.js';
 import { AdaptiveResolution, preferredPixelRatio } from './render-quality.js';
 import { buildWorldLighting } from './world-lighting.js';
 import { buildWater } from './water.js';
+import { buildQuiet, SIGN } from './quiet.js';
+import { openSmaciti, workFor, BUSY } from './smaciti.js';
 import { setupSunStudy } from './sun-study.js';
 // The desk and the words it is written in live in their own modules, so
 // the desk can be painted without the room's megabyte of 3D code. The
@@ -594,7 +596,13 @@ const HAS_ROOM = (() => {
 // 4.72 (2026-12-23) the room's code is asked for in one round, before the
 //                  styles, and Three is the smaller upstream build: a slow
 //                  phone reaches the room sooner.
-const NON_VERSION = '4.72';
+// 4.73 (2026-12-26) สมาธิ. One control flattens the desk, or the room, to a
+//                  line, and the line becomes the horizon of the day's one
+//                  picture. In the estate: a sign that mishears "smart city",
+//                  that picture over the court pool, water you can touch, and
+//                  a room that goes quiet when you do. The Gallery shows its
+//                  paintings again: the page's own policy had blocked them.
+const NON_VERSION = '4.73';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -1411,6 +1419,15 @@ if (renderer && PAVILION) {
   });
   window.__water = WATER;
 }
+
+// The sign, the picture over the court, the touch of the water, the rest.
+const QUIET = renderer && PAVILION ? buildQuiet(THREE, {
+  scene, parent: PAVILION.group, camera, work: workFor, colliders: WALK.colliders,
+  found: (id) => window.__discover?.(id),
+}) : null;
+if (QUIET) INTERACTABLES.push(...QUIET.targets);
+window.__quiet = QUIET;
+document.addEventListener('smaciti:open', () => { window.__clearWorldInput?.(); window.__discover?.('smaciti'); });
 
 // Where a shot can score. Goals are planes; hoops are rings.
 const GOALS = [-1, 1].map(s => ({
@@ -3886,6 +3903,7 @@ function onClick(e) {
   } else if (e && e.type === 'click' && Date.now() - lastCanvasTouchTs < 700) {
     return;   // the compatibility click for a tap already handled on touchend
   }
+  if ('rest' in document.body.dataset) return;   // the tap that wakes the room only wakes it
   if (window.__mouseDragMoved) { window.__mouseDragMoved = false; return; }
   if (document.getElementById('modal').classList.contains('in')) return;
   if (document.getElementById('drawer').classList.contains('in')) return;
@@ -3895,7 +3913,7 @@ function onClick(e) {
   if (window.__skyTap && window.__skyTap(e)) return;
   raycaster.setFromCamera(mouse, camera);
   const hits = raycaster.intersectObjects(INTERACTABLES.map(o => o.userData.hit));
-  if (!hits.length) return;
+  if (!hits.length) { touchWater(); return; }
   const grp = hits[0].object.parent;
   const ud = grp.userData;
   if (ud.kind === 'tv') {
@@ -3926,6 +3944,9 @@ function onClick(e) {
       try { window.__discover?.('portraits'); } catch (_) {}
       try { openPortraitGallery(); } catch (_) {}
     }
+  } else if (ud.kind === 'quiet') {
+    if (ud.key === 'picture' || QUIET.word() === SIGN.words.at(-1)) openSmaciti();
+    else yardToast('LOOK AWAY');
   } else if (ud.kind === 'arcade') {
     try { window.__discover?.('arcade'); } catch (_) {}
     openArcadeModal(ud.def);
@@ -3957,6 +3978,15 @@ function onClick(e) {
                   : 'NO BALL HERE');
     }
   }
+}
+
+/** The first thing under the finger is the pool: leave a ring on it. */
+function touchWater() {
+  if (!WATER || GROUND_BLEND > 0.4) return;
+  const first = raycaster.intersectObject(PAVILION.group, true).find(h => h.object.isMesh && h.object.visible);
+  if (first?.object.material !== PAVILION.materials.water) return;
+  WATER.drop(first.point.x, first.point.z);
+  window.__discover?.('drop');
 }
 
 /** Arcade kiosk → the Non-Gaming System, playable in place. */
@@ -4462,6 +4492,9 @@ function buildDrawer() {
     <button class="drawer-item" data-kind="pomodoro">
       <span class="code">▷</span><span class="title">Pomodoro · 25 / 5</span>
     </button>
+    <button class="drawer-item" data-kind="smaciti">
+      <span class="code">—</span><span class="title"><span lang="th">สมาธิ</span> · Smaciti</span>
+    </button>
     <button class="drawer-item" data-kind="record">
       <span class="code">◯</span><span class="title">Music · ${SONGS.length} suno tracks</span>
     </button>
@@ -4489,6 +4522,8 @@ function buildDrawer() {
           if (c) openCityModal(c);
         } else if (kind === 'pomodoro') {
           openPomodoro();
+        } else if (kind === 'smaciti') {
+          openSmaciti();
         } else if (kind === 'record') {
           openMusicModal();
         }
@@ -5174,7 +5209,7 @@ let lastFrameTime = startTime;
 let roomFrame = 0;
 let firstRoomFrame = true;
 // The architectural view is visible behind the first-run sign.
-const roomVisible = () => document.body.dataset.view === 'room' && !document.hidden;
+const roomVisible = () => document.body.dataset.view === 'room' && !document.hidden && !document.body.dataset.smaciti;
 
 function syncRoomLoop() {
   if (renderer && roomVisible()) {
@@ -5283,6 +5318,7 @@ function updateDolly() {
   // Functional actions
   PALETTE_ITEMS.push(
     { type: 'action', title: 'Toggle Focus (Pomodoro)', action: () => { try{openPomodoro();}catch(_){} }, icon: '◷', keys: 'F' },
+    { type: 'action', title: 'สมาธิ · Smaciti', action: () => { openSmaciti(); }, icon: '—', keys: 'Z' },
     { type: 'action', title: 'Play Music', action: () => { try{openMusicModal();}catch(_){} }, icon: '♫', keys: 'M' },
     { type: 'action', title: 'Toggle Theme', action: () => { try{toggleTheme();}catch(_){} }, icon: '◐', keys: 'T' },
     { type: 'action', title: 'Open Gallery (FRAME)', action: () => { try{openFrame();}catch(_){} }, icon: '▣' },
@@ -5583,6 +5619,9 @@ function animate() {
           tip.innerHTML = `TOTAL DOMINATION<span class="url">tap · gallery focus · 25 min</span>`;
         else
           tip.innerHTML = `DR NON · PORTRAITS<span class="url">tap · view + share hi-res</span>`;
+      } else if (ud.kind === 'quiet') {
+        tip.innerHTML = ud.key === 'picture' ? `สมาธิ<span class="url">tap · put everything down</span>`
+          : `${QUIET.word()}<span class="url">${QUIET.word() === SIGN.words.at(-1) ? 'tap · put everything down' : 'look away'}</span>`;
       } else if (ud.kind === 'arcade') {
         tip.innerHTML = `▚ ${ud.def.label}<span class="url">tap · insert coin · non-gaming system</span>`;
       } else if (ud.kind === 'exhibit') {
@@ -5799,6 +5838,12 @@ function animate() {
     }
   }
 
+  if (QUIET) {
+    QUIET.tick(dtFrame, !driving && !TRAVEL && !document.body.dataset.door && (window.__skyBlend || 0) < 0.1 && (window.__groundBlend || 0) < 0.1 && !WALK.stick?.dx && !WALK.stick?.dy && Math.hypot(WALK.vel.x, WALK.vel.z) < 0.05 && !document.querySelector(BUSY));
+    const c = WATER.uniforms.mirrorCalm;
+    c.value = damp(c.value, QUIET.resting ? 0 : 1, 0.8, dtFrame);
+  }
+
   // Ambient particles
   if (particles.visible) {
     const positions = particles.geometry.attributes.position.array;
@@ -5859,7 +5904,7 @@ document.addEventListener('visibilitychange', syncCrt);
 syncCrt();
 if (renderer) {
   new MutationObserver(syncRoomLoop).observe(document.body, {
-    attributes: true, attributeFilter: ['data-view', 'data-door'],
+    attributes: true, attributeFilter: ['data-view', 'data-door', 'data-smaciti'],
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && document.body.dataset.view === 'room') window.__clearWorldInput?.();

@@ -30,6 +30,9 @@ export const SECRETS = [
   { id: 'truck',       title: 'the keys',         whisper: 'something is parked' },
   { id: 'goal',        title: 'back of the net',  whisper: 'there is a pitch' },
   { id: 'hoop',        title: 'swish',            whisper: 'there is a court' },
+  { id: 'smaciti',     title: 'สมาธิ',             whisper: 'a sign that mishears' },
+  { id: 'drop',        title: 'one drop',         whisper: 'touch the water' },
+  { id: 'still',       title: 'nothing',          whisper: 'do nothing for a while' },
 ];
 
 function readFound() {
