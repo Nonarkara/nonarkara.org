@@ -609,7 +609,9 @@ const HAS_ROOM = (() => {
 //                  brings its own dark.
 //                  A city on the world map opens at last: that click, and the
 //                  palette's, had been throwing since the desk moved out.
-const NON_VERSION = '4.75';
+// 4.76 (2026-12-26) the door's two lines fit a small phone, so the sign stops
+//                  growing over the room.
+const NON_VERSION = '4.76';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by

@@ -2838,7 +2838,7 @@ body[data-door="open"] .lang .sep { color: rgba(245, 245, 240, 0.5); }
     left: calc(var(--sal) + 12px);
     right: calc(var(--sar) + 12px);
     width: auto;
-    padding: 14px 14px 12px;
+    padding: 12px 10px 10px;
   }
   /* The pavilion is the thing behind the sheet. It does not need to be
      named twice. */
@@ -2846,7 +2846,10 @@ body[data-door="open"] .lang .sep { color: rgba(245, 245, 240, 0.5); }
   /* Two bordered buttons already read as two ways in. */
   .door-divider { display: none; }
   .door-rule { margin: 7px 0; }
-  .door-btn { padding: 12px 12px; }
+  .door-btn { padding: 11px 10px; }
+  /* One line each from 360px up. At 11px they wrapped, and the sign grew
+     over the room it is standing in. */
+  .door-btn .sub { letter-spacing: -0.03em; }
   .door-btn .eyebrow { margin-bottom: 6px; }
   .door-btn .title { margin-bottom: 3px; }
   .door-foot { margin-top: 4px; line-height: 1.4; letter-spacing: 0; }
