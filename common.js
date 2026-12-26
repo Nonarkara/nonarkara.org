@@ -24,7 +24,7 @@ export { SAVED_THEME, LOCAL_HOUR };
 export let CURRENT_THEME = THEME;
 export const THEMES = {
   dark:  { bg: 0x000000, line: 0xf5f5f0, accent: 0xf59e0b, bgCss: '#000000', fgCss: '#f5f5f0', accentCss: '#f59e0b' },
-  light: { bg: 0xf5f5f0, line: 0x1a1a1a, accent: 0xb85c28, bgCss: '#f5f5f0', fgCss: '#1a1a1a', accentCss: '#b85c28' },
+  light: { bg: 0xf5f5f0, line: 0x1a1a1a, accent: 0xad5626, bgCss: '#f5f5f0', fgCss: '#1a1a1a', accentCss: '#ad5626' },
 };
 export const themeColors = () => THEMES[CURRENT_THEME];
 // Changing the theme later is allowed; DECIDING it late is not. The
@@ -135,7 +135,7 @@ export const I18N = {
     agenda_unconfigured: 'not on this device',
     agenda_empty:    'nothing on the desk',
     agenda_clear:    'today is clear',
-    agenda_device:   'this device',
+    agenda_device:   'connect',
     agenda_keep:     'keep',
     agenda_origin:   'origin',
     agenda_token:    'token',
@@ -257,7 +257,7 @@ export const I18N = {
     agenda_unconfigured: 'ไม่ได้อยู่บนเครื่องนี้',
     agenda_empty:    'ไม่มีรายการ',
     agenda_clear:    'วันนี้ว่าง',
-    agenda_device:   'เครื่องนี้',
+    agenda_device:   'เชื่อมต่อ',
     agenda_keep:     'เก็บไว้',
     agenda_origin:   'ที่อยู่',
     agenda_token:    'โทเคน',
@@ -379,7 +379,7 @@ export const I18N = {
     agenda_unconfigured: '不在这台设备上',
     agenda_empty:    '今天没有日程',
     agenda_clear:    '今天没有安排',
-    agenda_device:   '这台设备',
+    agenda_device:   '连接',
     agenda_keep:     '留下',
     agenda_origin:   '地址',
     agenda_token:    '令牌',

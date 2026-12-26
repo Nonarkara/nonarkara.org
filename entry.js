@@ -62,19 +62,22 @@ if (!LIGHT_DESK) {
   roomURL.searchParams.set('view', 'room');
   roomURL.searchParams.delete('desk');
   full.href = '?host&view=plan';
-  const showFullDesk = () => {
+  const showFullDesk = (id) => {
+    // The tool that was asked for opens by itself when the full desk arrives.
+    const href = `?host&amp;view=plan${/^[a-z-]+$/.test(id) ? `&amp;open=${id}` : ''}`;
     // Both strings come from the local translation catalogue.
     showModal('NON OS', t('desk_full'), `<p class="modal-body-p">${t('desk_extra')}</p>
-      <div class="modal-visit-row"><a class="modal-visit" href="?host&amp;view=plan">${t('desk_full')}</a></div>`);
+      <div class="modal-visit-row"><a class="modal-visit" href="${href}">${t('desk_full')}</a></div>`);
   };
   // Tell the user what to do for legacy tools; don't silently start WebGL
   // from an unrelated click or leave a tool looking as if it is broken.
   const extras = '#plan-brand-blk,#os-conn,#os-health,#hud-music,#hud-frame,#os-steps,#os-brain,'
     + '#os-brief,#os-fleet-jump,#brief-play,#os-signals-toggle,[data-intent-open]';
   document.getElementById('plan').addEventListener('click', (e) => {
-    if (e.target.closest(extras)) showFullDesk();
+    const tool = e.target.closest(extras);
+    if (tool) showFullDesk(tool.id);
   });
-  document.addEventListener('desk:open', showFullDesk);
+  document.addEventListener('desk:open', () => showFullDesk(''));
 
   enter.addEventListener('click', async () => {
     if (enter.disabled) return;

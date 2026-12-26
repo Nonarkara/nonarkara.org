@@ -10,7 +10,7 @@ Everything here was chosen on purpose. Agents and reviewers read this before any
 
 ## Colour
 - Dark room: ground near-black, ink #e6edf3, one accent amber #f59e0b (workspace §14 rule 1, the equals key on the Braun ET66).
-- Light theme and the 404 page: paper #f5f5f0, ink #1a1a1a, the same single accent darkened to #b85c28 so it passes contrast on paper. One accent, two exposures; not a second colour.
+- Light theme and the 404 page: paper #f5f5f0, ink #1a1a1a, the same single accent darkened to #ad5626 so it passes contrast on paper. One accent, two exposures; not a second colour.
 
 ## Devices
 - Tracked all-caps micro labels in JetBrains Mono for ticks, eyebrows that carry a real status, and HUD text: workspace §14 rule 5 ("all caps tracked out for labels"). Never on Thai or Chinese.
@@ -27,9 +27,9 @@ Everything here was chosen on purpose. Agents and reviewers read this before any
 ## Allow
 - rule cream-terracotta: the light theme's paper and darkened amber are the house colours (see Colour)
 - colour #f5f5f0: light-theme paper
-- colour #b85c28: the house amber darkened for paper
+- colour #ad5626: the house amber darkened for paper
 - rule eyebrow-caps: tracked mono caps for labels are house rule §14.5 (see Devices)
 - rule emoji-icons in app.js: the cup is the owner's easter egg, one glyph, text presentation
 
 ## Not allowed, still queued
-- type-scale in styles.css: 23 sizes against the workspace three-size law (§11.7). This is a defect, not a choice. It stays in non-slop-baseline.json until a typography pass across the room fixes it.
+- type-scale in styles.css: four sizes since v4.75 (11, 14, 22, 32) plus the clock faces, against the workspace three-size law (§11.7). 22 carries glyphs, numerals and small titles; folding it into 14 or 32 is still open.

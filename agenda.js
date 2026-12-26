@@ -60,8 +60,8 @@ function sync(reason) {
   }
   const config = readDeviceConfig(safeStorage(), globalThis.NON_AGENDA);
   if (!mayReadAgenda('host', config)) {
+    // One line until it is asked for: two empty fields are not news.
     model = { state: 'unconfigured', today: [], travel: [], checked: '' };
-    formOpen = true;
     paint();
     return;
   }

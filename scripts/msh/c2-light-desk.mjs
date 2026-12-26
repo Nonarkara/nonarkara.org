@@ -78,7 +78,7 @@ try {
   assert.notEqual(await p.locator('body').getAttribute('data-theme'), theme);
   await press('#hud-theme');
   await press('#hud-frame');
-  assert.equal(await p.locator('#modal .modal-visit').getAttribute('href'), '?host&view=plan');
+  assert.equal(await p.locator('#modal .modal-visit').getAttribute('href'), '?host&view=plan&open=hud-frame');
   await press('#modal-close');
   await p.evaluate(() => {
     scrollTo(0, 0);

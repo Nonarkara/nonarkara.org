@@ -376,11 +376,11 @@ export function renderWorldMap() {
   const offsets = {
     // name → { dx, dy, anchor }   in viewBox units
     'Bangkok':  { dx:  3, dy:  2, anchor: 'start' },     // east-down so it doesn't crash into Shanghai
-    'London':   { dx:  0, dy: -4, anchor: 'middle' },    // straight up at GMT
+    'London':   { dx:  0, dy: -14, anchor: 'middle' },    // straight up at GMT
     'Tokyo':    { dx:  3, dy: -4, anchor: 'start' },     // up-east
     'Shanghai': { dx: -3, dy: -4, anchor: 'end' },       // up-west of dot
     'New York': { dx:  3, dy: -4, anchor: 'start' },     // up-east
-    'Sydney':   { dx:  3, dy:  9, anchor: 'start' },     // below
+    'Sydney':   { dx: -3, dy:  9, anchor: 'end' },       // below-west: east runs off the map
     'Honiara':  { dx: -3, dy:  9, anchor: 'end' },       // below-west
     'Dubai':    { dx: -3, dy: -4, anchor: 'end' },       // up-west
   };
@@ -392,7 +392,7 @@ export function renderWorldMap() {
     const o = offsets[c.name] || { dx: 3, dy: -4, anchor: 'start' };
     const labelEls = showLabel ? `
       <text class="city-label${home}" x="${x + o.dx}" y="${y + o.dy}" text-anchor="${o.anchor}">${c.name.toLowerCase()}</text>
-      <text class="city-label city-time" data-tz="${c.tz}" x="${x + o.dx}" y="${y + o.dy + 7}" text-anchor="${o.anchor}">--:--</text>
+      <text class="city-label city-time" data-tz="${c.tz}" x="${x + o.dx}" y="${y + o.dy}" dy="1.1em" text-anchor="${o.anchor}">--:--</text>
     ` : '';
     return `
       <g class="city-grp" data-name="${c.name}">
@@ -412,7 +412,7 @@ export function renderWorldMap() {
     g.style.cursor = 'pointer';
     g.addEventListener('click', () => {
       const c = CITIES.find(x => x.name === g.dataset.name);
-      if (c) openCityModal(c);
+      if (c) document.dispatchEvent(new CustomEvent('desk:open', { detail: { kind: 'city', city: c } }));
     });
   });
 }

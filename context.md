@@ -55,6 +55,13 @@ v3.0–v3.1 shipped real backend organs (fleet history, braind, Worker capture q
 - One work a weekday, in `zen/`, credited in `zen/CREDITS.md`. Public domain, never AI-made, no lotus, no stacked stones.
 - The Gallery was black for visitors: our image policy blocked the museums, and the Art Institute refuses cross-site requests anyway. The 47 CC0 works now live in `/gallery`, each with its museum page in `art-manifest.json`.
 
+## Reading size (v4.75, 2026-12-26)
+
+- Four sizes, as tokens at the top of `styles.css`: `--t-micro` 11, `--t-body` 14, `--t-title` 22, `--t-display` 32, plus the clock faces. Do not write a raw px size; `test-type.mjs` fails.
+- `test-legible.mjs` reads the desk as drawn, in both themes at three widths: 11px, 4.5:1, nothing off the side, clock on the first screen of a wide desk.
+- A wide host desk (1000px up) is two columns: work on the left, clock and world map on the right, the nine tools in one row under both.
+- `?host&view=plan&open=<tile id>` opens a desk tool on arrival. Only `.os-tile` buttons answer.
+
 ## Conservation law
 
 `visitor experience = host OS XOR guest Pavilion` on first entry; both remain reachable by toggle. Host never loses the all-day OS. Guest never lands in a private dashboard that isn't for them.

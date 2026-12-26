@@ -21,4 +21,9 @@ for (const f of FILES) {
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 assert(/body\[data-lang="th"\] \* \{ letter-spacing: 0 !important; \}/.test(css),
   'Thai must not be letter-spaced: tracking splits Thai words into loose letters');
+// Four sizes and the clocks. Labels were set at 6-9px until v4.75. The world
+// map is lettered in its own units; test-legible.mjs measures it as drawn.
+const raw = [...css.matchAll(/font-size:\s*([\d.]+(?:px|rem|em))/g)].map((m) => m[1]);
+assert.deepEqual(raw.filter((v) => !['0', '11.6px', '6.5px', '9px', '16px'].includes(v)), [], 'use --t-micro, --t-body, --t-title or --t-display');
+assert.deepEqual([...css.matchAll(/--t-\w+:\s*(\d+)px/g)].map((m) => +m[1]), [11, 14, 22, 32]);
 console.log(`type: ${stacks} Latin stacks all carry IBM Plex Sans Thai · no looped faces`);

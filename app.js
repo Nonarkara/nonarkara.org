@@ -603,7 +603,13 @@ const HAS_ROOM = (() => {
 //                  a room that goes quiet when you do.
 // 4.74 (2026-12-26) The Gallery hangs its own paintings: 47 CC0 works, under
 //                  450 KB each, no museum server between them and you.
-const NON_VERSION = '4.74';
+// 4.75 (2026-12-26) made to be read. Most labels were 6 to 9px; nothing is now
+//                  under 11px or 4.5:1 on the desk. A wide desk is two columns
+//                  with the clock on the first screen. The Gallery's label
+//                  brings its own dark.
+//                  A city on the world map opens at last: that click, and the
+//                  palette's, had been throwing since the desk moved out.
+const NON_VERSION = '4.75';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -740,6 +746,7 @@ document.addEventListener('desk:open', (e) => {
   try {
     if (d.kind === 'furniture') openFurnitureModal(d.id);
     else if (d.kind === 'portraits')  openPortraitGallery();
+    else if (d.kind === 'city')       openCityModal(d.city);
   } catch (err) { console.error('[desk:open]', err); }
 });
 
@@ -5309,7 +5316,7 @@ function updateDolly() {
   });
   // Cities
   CITIES.forEach(c => {
-    PALETTE_ITEMS.push({ type: 'city', title: c.name, code: c.tz.split('/').pop().replace(/_/g,' '), tz: c.tz, icon: '●' });
+    PALETTE_ITEMS.push({ type: 'city', title: c.name, code: c.tz.split('/').pop().replace(/_/g,' '), city: c, icon: '●' });
   });
   // Music
   SONGS.forEach((s, idx) => {
@@ -5426,7 +5433,7 @@ function updateDolly() {
       if (isPersonalUrl(item.url)) openUrlModal(item.code, item.title, item.url);
       else window.open(item.url, '_blank', 'noopener,noreferrer');
     }
-    if (item.type === 'city' && item.tz) openCityModal(item.tz);
+    if (item.type === 'city') openCityModal(item.city);
     if (item.type === 'music' && item.idx !== undefined) {
       openMusicModal();
       setTimeout(() => { document.querySelectorAll('.music-row')[item.idx]?.click(); }, 100);
@@ -7995,5 +8002,19 @@ if ('serviceWorker' in navigator && !['127.0.0.1', 'localhost', '[::1]'].include
   navigator.serviceWorker.ready.then(registration => {
     (navigator.serviceWorker.controller || registration.active)?.postMessage({ type: 'NON_WARM_ROOM' });
   }).catch(() => {});
+}
+// The light desk sends a tool it cannot open itself. Only these may be
+// named: each opens a panel and changes nothing. The name then leaves the
+// address, so a reload does not open it again.
+{
+  const url = new URL(location.href), asked = url.searchParams.get('open');
+  if (asked !== null) {
+    url.searchParams.delete('open');
+    history.replaceState(history.state, '', url);
+    if (document.body.dataset.view === 'plan' && ['hud-focus', 'hud-music', 'hud-note', 'hud-frame', 'os-brain', 'os-fleet-jump'].includes(asked)) {
+      const tile = document.getElementById(asked);
+      if (tile?.checkVisibility()) tile.click();   // a guest's desk hides some
+    }
+  }
 }
 document.body.dataset.appReady = '1';

@@ -4,7 +4,10 @@
       --black: #000000;
       --white: #f5f5f0;
       --amber: #f59e0b;
-      --dim:   rgba(245, 245, 240, 0.35);
+      --dim:   rgba(245, 245, 240, 0.62);
+      /* The whole type scale. Nothing on this site is set smaller than
+         11px: labels used to be 6-9px, held apart by wide tracking. */
+      --t-micro: 11px; --t-body: 14px; --t-title: 22px; --t-display: 32px;
       --bg:    #000000;
       --fg:    #f5f5f0;
       --line:  rgba(245, 245, 240, 0.55);
@@ -20,8 +23,8 @@
     body[data-theme="light"] {
       --black: #f5f5f0;
       --white: #1a1a1a;
-      --amber: #b85c28;
-      --dim:   rgba(26, 26, 26, 0.45);
+      --amber: #ad5626;
+      --dim:   rgba(26, 26, 26, 0.72);
       --bg:    #f5f5f0;
       --fg:    #1a1a1a;
       --line:  rgba(26, 26, 26, 0.55);
@@ -65,8 +68,8 @@
     .v-stamp, #plan-version-stamp {
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
       font-weight: 300;
-      font-size: 10px;
-      letter-spacing: 0.18em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.11em;
       color: var(--dim);
       text-transform: lowercase;
       white-space: nowrap;
@@ -86,8 +89,8 @@
       position: absolute;
       top: calc(28px + var(--sat)); left: calc(32px + var(--sal));
       font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-      font-weight: 700; font-size: 18px;
-      letter-spacing: 0.05em;
+      font-weight: 700; font-size: var(--t-title);
+      letter-spacing: 0;
       margin: 0;
       opacity: 0;
       transition: opacity 1.6s ease 1.2s, color 0.2s ease, transform 0.15s ease;
@@ -102,7 +105,7 @@
 
     .caption {
       position: absolute; top: calc(54px + var(--sat)); left: calc(32px + var(--sal));
-      font-size: 9px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.15em;
       text-transform: uppercase; color: var(--dim);
       opacity: 0; transition: opacity 2s ease 2s;
     }
@@ -110,7 +113,7 @@
 
     .hint {
       position: absolute; bottom: calc(28px + var(--sab)); left: calc(32px + var(--sal));
-      font-size: 9px; letter-spacing: 0.28em;
+      font-size: var(--t-micro); letter-spacing: 0.12em;
       text-transform: uppercase; color: var(--dim);
       opacity: 0; transition: opacity 2.5s ease 2.5s;
     }
@@ -131,7 +134,7 @@
     .overlay .meta {
       position: absolute; bottom: calc(28px + var(--sab)); right: calc(32px + var(--sar));
       display: flex; gap: 24px;
-      font-size: 9px; letter-spacing: 0.16em;
+      font-size: var(--t-micro); letter-spacing: 0.02em;
       text-transform: uppercase; color: var(--dim);
       opacity: 0; transition: opacity 2.5s ease 2.5s;
       pointer-events: auto;
@@ -154,7 +157,7 @@
       color: var(--white);
       cursor: pointer;
       padding: 4px 8px;
-      font-size: 11px;
+      font-size: var(--t-micro);
       letter-spacing: 0.08em;
       font-family: inherit;
       transition: opacity 0.15s, color 0.15s, border-color 0.15s;
@@ -162,7 +165,7 @@
     }
     .lang button:hover { opacity: 1; }
     .lang button.on { color: var(--amber); border-color: var(--amber); opacity: 1; }
-    .lang .sep { color: var(--dim); font-size: 11px; pointer-events: none; }
+    .lang .sep { color: var(--dim); font-size: var(--t-micro); pointer-events: none; }
 
     /* ── Tooltip on hover ── */
     .tip {
@@ -171,15 +174,15 @@
       border: 1px solid rgba(245, 245, 240, 0.4);
       background: rgba(0, 0, 0, 0.85);
       color: var(--white);
-      font-size: 10px; letter-spacing: 0.18em;
+      font-size: var(--t-micro); letter-spacing: 0.11em;
       text-transform: uppercase; white-space: nowrap;
       opacity: 0; transform: translate(12px, 12px);
       transition: opacity 0.15s ease;
     }
     .tip.in { opacity: 1; }
     .tip .url {
-      display: block; font-size: 8px; margin-top: 3px;
-      letter-spacing: 0.1em; color: var(--dim);
+      display: block; font-size: var(--t-micro); margin-top: 3px;
+      letter-spacing: 0; color: var(--dim);
       text-transform: lowercase;
     }
 
@@ -282,12 +285,11 @@
       right: calc(14px + var(--sar));
       width: 56px;
       height: 56px;
-      font-size: 22px;
+      font-size: var(--t-title);
       background: transparent;
       color: var(--white);
       border: 1px solid rgba(245, 245, 240, 0.55);
       cursor: pointer;
-      font-size: 18px;
       line-height: 1;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
       transition: border-color 0.15s, color 0.15s, background 0.15s;
@@ -308,9 +310,9 @@
       right: 0;
       transform: translateY(14px);
       text-align: center;
-      font-size: 8px;
-      letter-spacing: 0.28em;
-      color: rgba(245, 245, 240, 0.35);
+      font-size: var(--t-micro);
+      letter-spacing: 0.04em;
+      color: rgba(245, 245, 240, 0.62);
       pointer-events: none;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
     }
@@ -327,7 +329,7 @@
       color: var(--black);
       border: none;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 11px;
+      font-size: var(--t-micro);
       font-weight: 400;
       letter-spacing: 0.32em;
       text-transform: uppercase;
@@ -339,8 +341,8 @@
     .modal-visit:hover { opacity: 0.85; transform: translateY(-1px); }
     .modal-visit-row { display: flex; justify-content: center; }
     .modal-domain {
-      font-size: 10px;
-      letter-spacing: 0.18em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.11em;
       text-align: center;
       color: var(--dim);
       margin-top: 18px;
@@ -348,7 +350,7 @@
     }
     .modal-domain a { color: inherit; text-decoration: none; }
     .modal-pwd {
-      font-size: 11px;
+      font-size: var(--t-micro);
       letter-spacing: 0.32em;
       text-transform: uppercase;
       text-align: center;
@@ -357,13 +359,13 @@
     }
 
     .modal-eyebrow {
-      font-size: 10px; letter-spacing: 0.4em;
+      font-size: var(--t-micro); letter-spacing: 0.31em;
       text-transform: uppercase; color: var(--amber);
       margin-bottom: 8px; text-align: center;
     }
     .modal-title {
       font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-      font-weight: 700; font-size: 28px;
+      font-weight: 700; font-size: var(--t-title);
       letter-spacing: 0.04em;
       text-align: center; margin-bottom: 28px;
     }
@@ -378,12 +380,12 @@
       width: 100%; height: 100%; image-rendering: pixelated;
     }
     .modal-cap {
-      font-size: 10px; letter-spacing: 0.2em;
+      font-size: var(--t-micro); letter-spacing: 0.13em;
       text-transform: uppercase; text-align: center;
       color: var(--dim); margin-bottom: 22px;
     }
     .modal-meta {
-      font-size: 11px; line-height: 1.85; text-align: center;
+      font-size: var(--t-micro); line-height: 1.85; text-align: center;
       color: rgba(245, 245, 240, 0.7);
       letter-spacing: 0.05em;
     }
@@ -414,7 +416,7 @@
     .city-photo-credit {
       position: absolute; left: 8px; bottom: 8px;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0; text-transform: uppercase;
       color: rgba(255, 255, 255, 0.8);
       background: rgba(0, 0, 0, 0.5);
       padding: 4px 8px;
@@ -424,19 +426,19 @@
     /* City-specific modal big-time face */
     .city-time {
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 56px; font-weight: 300;
+      font-size: clamp(40px, 14vw, 56px); font-weight: 300;
       letter-spacing: 0.04em;
       text-align: center;
       margin: 4px 0 2px;
       color: var(--white);
     }
     .city-tz {
-      font-size: 10px; letter-spacing: 0.28em;
+      font-size: var(--t-micro); letter-spacing: 0.20em;
       text-transform: uppercase; text-align: center;
       color: var(--dim); margin-bottom: 20px;
     }
     .city-mem {
-      font-size: 12px; line-height: 1.6;
+      font-size: var(--t-body); line-height: 1.6;
       text-align: center;
       font-style: italic;
       color: rgba(245, 245, 240, 0.6);
@@ -445,7 +447,7 @@
     /* ── Music player (modal variant) ── */
     .modal-card.music { padding: 56px 32px 28px; max-width: 460px; }
     .music-now {
-      font-size: 11px;
+      font-size: var(--t-micro);
       letter-spacing: 0.32em;
       text-transform: uppercase;
       color: var(--dim);
@@ -455,7 +457,7 @@
     .music-title-cur {
       font-family: 'Josefin Sans', 'IBM Plex Sans Thai', sans-serif;
       font-weight: 400;
-      font-size: 22px;
+      font-size: var(--t-title);
       letter-spacing: 0.02em;
       text-align: center;
       color: var(--fg);
@@ -463,7 +465,7 @@
       min-height: 30px;
     }
     .music-title-alt {
-      font-size: 11px;
+      font-size: var(--t-micro);
       letter-spacing: 0.18em;
       text-transform: uppercase;
       text-align: center;
@@ -489,8 +491,8 @@
     .music-time {
       display: flex;
       justify-content: space-between;
-      font-size: 10px;
-      letter-spacing: 0.16em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.09em;
       color: var(--dim);
       margin-bottom: 18px;
       font-variant-numeric: tabular-nums;
@@ -514,14 +516,14 @@
       color: var(--fg);
       cursor: pointer;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 16px;
+      font-size: var(--t-body);
       letter-spacing: 0.1em;
       transition: color 0.15s, background 0.15s;
       -webkit-tap-highlight-color: transparent;
     }
     .music-controls button:first-child { border-left: 0; }
     .music-controls button:hover { color: var(--amber); }
-    .music-controls .play { min-width: 96px; font-size: 20px; }
+    .music-controls .play { min-width: 96px; font-size: var(--t-title); }
     .music-controls .play.playing { color: var(--amber); }
     .music-tracks {
       max-height: 38vh;
@@ -543,7 +545,7 @@
       color: var(--fg);
       cursor: pointer;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', monospace;
-      font-size: 12px;
+      font-size: var(--t-body);
       font-weight: 300;
       text-align: left;
       -webkit-tap-highlight-color: transparent;
@@ -552,13 +554,13 @@
     .music-row:hover, .music-row.active { color: var(--amber); }
     .music-row .num {
       flex: none; width: 28px;
-      font-size: 10px; letter-spacing: 0.18em; color: var(--dim);
+      font-size: var(--t-micro); letter-spacing: 0.11em; color: var(--dim);
       font-variant-numeric: tabular-nums;
     }
     .music-row .name { flex: 1; }
     .music-row .alt {
       flex: none;
-      font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.04em; text-transform: uppercase;
       color: var(--dim);
     }
     .music-row.active .num { color: var(--amber); }
@@ -584,8 +586,8 @@
     .pomodoro.break { color: rgba(245, 158, 11, 0.85); }
 
     .pomo-phase {
-      font-size: 12px;
-      letter-spacing: 0.55em;
+      font-size: var(--t-body);
+      letter-spacing: 0.39em;
       text-transform: uppercase;
       opacity: 0.75;
       margin-bottom: 32px;
@@ -598,8 +600,8 @@
       font-variant-numeric: tabular-nums;
     }
     .pomo-cycle {
-      font-size: 10px;
-      letter-spacing: 0.32em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.24em;
       text-transform: uppercase;
       opacity: 0.75;
       margin-top: 28px;
@@ -616,7 +618,7 @@
       border: none;
       color: var(--white);
       font-family: inherit;
-      font-size: 11px;
+      font-size: var(--t-micro);
       letter-spacing: 0.32em;
       padding: 14px 28px;
       cursor: pointer;
@@ -628,9 +630,10 @@
 
     .pomo-hint {
       position: absolute;
+      left: 20px; right: 20px; text-align: center;
       bottom: 28px;
-      font-size: 9px;
-      letter-spacing: 0.32em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.15em;
       text-transform: uppercase;
       opacity: 0.65;
     }
@@ -670,7 +673,7 @@
       flex: none;
       background: transparent; border: 0;
       color: rgba(245,245,240,0.6);
-      font-size: 22px; cursor: pointer;
+      font-size: var(--t-title); cursor: pointer;
       padding: 6px 14px; min-height: 44px; min-width: 48px;
       -webkit-tap-highlight-color: transparent;
       transition: color 0.1s;
@@ -682,12 +685,12 @@
     }
     .pga-name {
       font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-      font-size: 13px; letter-spacing: 0.04em; color: #f5f5f0;
+      font-size: var(--t-body); letter-spacing: 0; color: #f5f5f0;
     }
     .pga-count {
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 9px; letter-spacing: 0.32em;
-      color: rgba(245,245,240,0.4); text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em;
+      color: rgba(245, 245, 240, 0.62); text-transform: uppercase;
     }
 
     /* big share button — the whole point of this screen */
@@ -705,8 +708,8 @@
       transition: opacity 0.12s;
     }
     .pga-share:active { opacity: 0.78; }
-    .pga-share-glyph { font-size: 28px; line-height: 1; }
-    .pga-share-label { font-size: 14px; letter-spacing: 0.42em; font-weight: 400; }
+    .pga-share-glyph { font-size: var(--t-title); line-height: 1; }
+    .pga-share-label { font-size: var(--t-body); letter-spacing: 0.42em; font-weight: 400; }
 
     /* dim app-list hint below the button */
     .pga-apps {
@@ -714,8 +717,8 @@
       background: rgba(0,0,0,0.92);
       text-align: center;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
-      color: rgba(245,245,240,0.32);
+      font-size: var(--t-micro); letter-spacing: 0.07em; text-transform: uppercase;
+      color: rgba(245, 245, 240, 0.62);
       padding: calc(8px) calc(16px + var(--sar)) calc(12px + var(--sab)) calc(16px + var(--sal));
     }
 
@@ -726,7 +729,7 @@
       width: 52px; height: 52px;
       background: rgba(0,0,0,0.65);
       border: 1px solid rgba(245,245,240,0.45);
-      color: #f5f5f0; font-size: 20px;
+      color: #f5f5f0; font-size: var(--t-title);
       cursor: pointer; display: grid; place-items: center;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
       z-index: 4;
@@ -763,8 +766,14 @@
     }
     .frame-meta {
       position: absolute;
-      left: calc(20px + var(--sal));
-      bottom: calc(60px + var(--sab));
+      left: 0; bottom: 0; box-sizing: border-box; width: min(100%, 46rem);
+      padding: 80px calc(20px + var(--sar)) calc(60px + var(--sab)) calc(20px + var(--sal));
+      /* The label may stand on the painting, so it brings its own dark,
+         and only as much of it as the words need. */
+      background: linear-gradient(to right, rgba(0,0,0,0.85) 70%, transparent);
+      -webkit-mask-image: linear-gradient(transparent, #000 80px);
+      mask-image: linear-gradient(transparent, #000 80px);
+      pointer-events: none;
       display: flex; flex-direction: column;
       gap: 4px;
       transition: opacity 0.6s ease;
@@ -772,23 +781,21 @@
     .frame-meta.hidden { opacity: 0; pointer-events: none; }
     .frame-time {
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 36px;
+      font-size: var(--t-display);
       font-weight: 300;
       color: #f5f5f0;
       letter-spacing: 0.04em;
       line-height: 1;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 1px 8px rgba(0,0,0,0.85);
     }
     .frame-caption {
       display: flex; flex-direction: column;
       gap: 2px;
-      max-width: min(72vw, 560px);
-      text-shadow: 0 1px 8px rgba(0,0,0,0.85);
+      max-width: 34rem;
     }
     .frame-caption .title {
       font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-      font-size: 16px;
+      font-size: var(--t-body);
       font-weight: 400;
       color: #f5f5f0;
       letter-spacing: 0.02em;
@@ -796,38 +803,36 @@
     }
     .frame-caption .artist {
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 11px; letter-spacing: 0.16em;
+      font-size: var(--t-micro); letter-spacing: 0.16em;
       color: rgba(245, 245, 240, 0.75);
       text-transform: lowercase;
     }
     .frame-caption .note {
       font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-      font-style: italic;
-      font-weight: 300;
-      font-size: 13px;
+      font-weight: 400;
+      font-size: var(--t-body);
       line-height: 1.55;
-      color: rgba(245, 245, 240, 0.78);
+      color: #f5f5f0;
       margin-top: 8px;
-      max-width: min(80vw, 640px);
     }
     body[data-lang="th"] .frame-caption .note { font-family: 'IBM Plex Sans Thai', serif; }
     body[data-lang="zh"] .frame-caption .note { font-family: 'Noto Sans SC', serif; }
     .frame-caption .note:empty { display: none; }
     .frame-caption .museum {
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 9px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.15em;
       color: rgba(245, 158, 11, 0.85);
       text-transform: uppercase;
       margin-top: 6px;
     }
     .frame-hint {
-      position: absolute;
+      position: absolute; padding: 4px 8px; background: rgba(0,0,0,0.75);
       bottom: calc(20px + var(--sab));
       left: 50%; transform: translateX(-50%);
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 9px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(245, 245, 240, 0.32);
+      color: rgba(245, 245, 240, 0.62);
       transition: opacity 0.6s ease;
     }
     .frame.captionless .frame-hint { opacity: 0; }
@@ -840,7 +845,7 @@
       background: transparent;
       border: 1px solid rgba(245, 245, 240, 0.55);
       color: #f5f5f0;
-      font-size: 22px; line-height: 1;
+      font-size: var(--t-title); line-height: 1;
       cursor: pointer;
       display: grid; place-items: center;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
@@ -864,15 +869,17 @@
       width: 56px;
       text-align: center;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 9px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(245, 245, 240, 0.4);
+      color: rgba(245, 245, 240, 0.62);
       pointer-events: none;
       z-index: 4;
     }
     @media (max-width: 480px) {
-      .frame-time { font-size: 28px; }
-      .frame-caption .title { font-size: 14px; }
+      .frame-time { font-size: var(--t-title); }
+      .frame-meta { background: rgba(0,0,0,0.8); padding-bottom: calc(72px + var(--sab)); }
+      .frame-hint { left: 20px; right: 20px; transform: none; text-align: center; }
+      .frame-caption .title { font-size: var(--t-body); }
     }
 
     /* ── The room's own entrance ─────────────────────────────────
@@ -898,9 +905,9 @@
       padding: 0 16px;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
       font-weight: 300;
-      font-size: 13px;
+      font-size: var(--t-body);
       line-height: 1.6;
-      letter-spacing: 0.01em;
+      letter-spacing: 0;
       text-align: center;
       color: rgba(245, 245, 240, 0.55);
       min-height: 64px;
@@ -909,15 +916,15 @@
     .pomo-quote .src {
       display: block;
       margin-top: 8px;
-      font-size: 9px;
-      letter-spacing: 0.32em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(245, 245, 240, 0.3);
+      color: rgba(245, 245, 240, 0.62);
     }
     .pomodoro.break .pomo-quote { color: rgba(245, 158, 11, 0.55); }
     .pomodoro.break .pomo-quote .src { color: rgba(245, 158, 11, 0.3); }
     @media (max-width: 480px) {
-      .pomo-quote { font-size: 12px; margin-top: 24px; }
+      .pomo-quote { font-size: var(--t-body); margin-top: 24px; }
     }
 
     .pomo-exit {
@@ -932,7 +939,7 @@
       cursor: pointer;
       display: grid;
       place-items: center;
-      font-size: 18px;
+      font-size: var(--t-title);
       font-family: inherit;
       transition: border-color 0.15s, color 0.15s;
       user-select: none;
@@ -961,8 +968,8 @@
       position: absolute;
       top: 86px;
       right: 90px;
-      font-size: 8px;
-      letter-spacing: 0.3em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       opacity: 0;
       color: var(--amber);
@@ -985,10 +992,10 @@
       pointer-events: none;
       z-index: 8;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 10px;
-      letter-spacing: 0.32em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.24em;
       text-transform: uppercase;
-      color: rgba(245, 245, 240, 0.45);
+      color: rgba(245, 245, 240, 0.62);
       white-space: nowrap;
       opacity: 0;
       transform: translateY(0);
@@ -1013,7 +1020,7 @@
       cursor: pointer;
       z-index: 30;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 11px;
+      font-size: var(--t-micro);
       font-weight: 400;
       letter-spacing: 0.34em;
       text-transform: uppercase;
@@ -1029,7 +1036,7 @@
     .menu-btn:hover { border-color: var(--amber); color: var(--amber); }
     .menu-btn::before {
       content: '☰';
-      font-size: 16px;
+      font-size: var(--t-body);
       letter-spacing: 0;
     }
 
@@ -1081,7 +1088,7 @@
       color: var(--white);
       border: 1px solid rgba(245, 245, 240, 0.55);
       cursor: pointer;
-      font-size: 18px;
+      font-size: var(--t-title);
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
       display: grid;
       place-items: center;
@@ -1091,8 +1098,8 @@
     .drawer-close:hover { border-color: var(--amber); color: var(--amber); }
 
     .drawer-label {
-      font-size: 9px;
-      letter-spacing: 0.45em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.26em;
       text-transform: uppercase;
       color: var(--amber);
       padding: 18px 24px 8px;
@@ -1110,9 +1117,9 @@
       color: var(--white);
       cursor: pointer;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 13px;
+      font-size: var(--t-body);
       font-weight: 300;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.01em;
       text-align: left;
       -webkit-tap-highlight-color: transparent;
       transition: background 0.12s, color 0.12s;
@@ -1123,8 +1130,8 @@
     }
     .drawer-item .code {
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 10px;
-      letter-spacing: 0.32em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.24em;
       color: var(--amber);
       width: 88px;
       text-transform: uppercase;
@@ -1135,7 +1142,7 @@
       color: rgba(245, 245, 240, 0.85);
     }
     .drawer-item .lock {
-      font-size: 11px;
+      font-size: var(--t-micro);
       color: var(--amber);
       margin-left: auto;
     }
@@ -1167,7 +1174,7 @@
     .haiku-source {
       display: block;
       margin-top: 28px;
-      font-size: 11px;
+      font-size: var(--t-micro);
       letter-spacing: 0.45em;
       text-transform: uppercase;
       color: var(--dim);
@@ -1219,7 +1226,7 @@
        Every view but the desk now hides it, and the desk shows only when
        the app says so. */
     #plan { display: none; }
-    #plan-full-desk { color: var(--fg); font: inherit; text-underline-offset: .2em; }
+    #plan-full-desk { color: var(--fg); font-size: var(--t-body); text-underline-offset: .2em; }
     #plan-full-desk:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; }
     #plan-room-status:not([hidden]) { color: var(--fg); }
     #os-health[data-state="unknown"] .os-health-dot { background: var(--dim); }
@@ -1246,7 +1253,7 @@
        there is invalid HTML. The heading takes no type of its own — the
        mark and the two lines under it already have theirs. */
     .plan-head .brand-h {
-      margin: 0; font-size: 22px; font-weight: inherit;
+      margin: 0; font-size: var(--t-title); font-weight: inherit;
     }
     .plan-head .brand-blk {
       display: flex; flex-direction: column;
@@ -1259,11 +1266,11 @@
     .plan-head .brand-blk:active { opacity: 0.7; }
     .plan-head .brand-mark {
       font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif; font-weight: 700;
-      font-size: 22px; letter-spacing: 0.05em;
+      font-size: var(--t-title); letter-spacing: 0.05em;
       color: var(--fg);
     }
     .plan-head .brand-cap {
-      font-size: 10px; letter-spacing: 0.20em; text-transform: lowercase;
+      font-size: var(--t-micro); letter-spacing: 0.13em; text-transform: lowercase;
       color: var(--fg); opacity: 0.85; margin-top: 6px;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
       line-height: 1.4;
@@ -1271,20 +1278,20 @@
     body[data-lang="th"] .plan-head .brand-cap { font-family: 'IBM Plex Sans Thai', monospace; }
     body[data-lang="zh"] .plan-head .brand-cap { font-family: 'Noto Sans SC', monospace; }
     .plan-head .brand-sub {
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       color: var(--dim); margin-top: 4px;
     }
     .plan-lang { display: flex; gap: 0; align-items: center; }
     .plan-lang button {
       background: transparent; border: 1px solid transparent;
       color: var(--white); cursor: pointer;
-      padding: 6px 8px; font-size: 11px; letter-spacing: 0.08em;
-      font-family: inherit; opacity: 0.55;
+      padding: 6px 8px; font-size: var(--t-micro); letter-spacing: 0.08em;
+      font-family: inherit; opacity: 0.75;
       min-height: 32px;
       -webkit-tap-highlight-color: transparent;
     }
     .plan-lang button.on { color: var(--amber); border-color: var(--amber); opacity: 1; }
-    .plan-lang .sep { color: var(--dim); font-size: 10px; padding: 0 2px; }
+    .plan-lang .sep { color: var(--dim); font-size: var(--t-micro); padding: 0 2px; }
 
     .plan-clock {
       border-top: 1px solid var(--line);
@@ -1295,14 +1302,14 @@
       font-variant-numeric: tabular-nums;
     }
     .plan-clock .time {
-      font-size: 36px; font-weight: 300;
+      font-size: var(--t-display); font-weight: 300;
       letter-spacing: 0.04em;
       line-height: 1;
       color: var(--fg);
     }
     .plan-clock .meta {
       margin-top: 8px;
-      font-size: 9px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.15em;
       text-transform: uppercase; color: var(--dim);
     }
     /* Casio-graphic wireframe world map under the clock.
@@ -1312,9 +1319,15 @@
     .plan-worldmap {
       display: block;
       width: 100%;
-      height: clamp(260px, 60vw, 380px);
+      aspect-ratio: 370 / 180; max-height: 380px;
       margin-top: 12px;
+      overflow: visible;   /* the -12 and +12 at its two ends */
+      /* In the map's own units: 11px on a phone, where it is drawn at
+         about 1:1, and 11px or more on a desk, where it is drawn larger. */
+      font-size: 11.6px;
     }
+    @media (min-width: 700px) { .plan-worldmap { font-size: 6.5px; } }
+    @media (min-width: 1000px) and (max-width: 1360px) { body[data-mode="host"] .plan-worldmap { font-size: 9px; } }
     /* The 24 timezone meridians — solid hairlines, the grid is the map */
     .plan-worldmap .meridian {
       stroke: var(--line);
@@ -1342,13 +1355,11 @@
     .plan-worldmap .tz-label {
       fill: var(--dim);
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 6.5px;
       font-weight: 400;
       letter-spacing: 0.16em;
     }
     .plan-worldmap .tz-label.gmt {
       fill: var(--fg);
-      font-size: 7px;
     }
     /* Cities */
     .plan-worldmap .city {
@@ -1363,19 +1374,18 @@
       fill: var(--fg);
       opacity: 0.8;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 6px;
+      font-size: inherit;
       font-weight: 300;
       letter-spacing: 0.05em;
     }
     .plan-worldmap .city-label.home {
       fill: var(--amber);
       opacity: 1;
-      font-size: 7.5px;
       letter-spacing: 0.10em;
       font-weight: 400;
     }
     .plan-worldmap .city-label.city-time {
-      opacity: 0.6;
+      opacity: 0.72;
       font-variant-numeric: tabular-nums;
     }
     .plan-worldmap .city-label.home.city-time {
@@ -1398,7 +1408,7 @@
       padding: 14px;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
       font-weight: 300;
-      font-size: 14px;
+      font-size: var(--t-body);
       line-height: 1.5;
       resize: vertical;
       margin: 18px 0 12px;
@@ -1425,7 +1435,7 @@
       cursor: pointer;
       min-height: 48px;
       font-family: inherit;
-      font-size: 11px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.32em;
       text-transform: uppercase;
       -webkit-tap-highlight-color: transparent;
       transition: color 0.12s, background 0.12s;
@@ -1433,13 +1443,13 @@
     .note-save { color: var(--amber); }
     .note-actions button:hover { background: rgba(245, 158, 11, 0.08); }
     .note-meta {
-      font-size: 9px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.15em;
       text-transform: uppercase; color: var(--dim);
       text-align: center;
       margin-bottom: 22px;
     }
     .note-list-label {
-      font-size: 10px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.24em;
       text-transform: uppercase; color: var(--dim);
       padding-bottom: 8px;
       border-bottom: 1px solid var(--line);
@@ -1453,14 +1463,14 @@
     .note-row {
       padding: 10px 0;
       border-bottom: 1px solid rgba(245, 245, 240, 0.08);
-      font-size: 13px; line-height: 1.5;
+      font-size: var(--t-body); line-height: 1.5;
       cursor: pointer;
     }
     body[data-theme="light"] .note-row { border-bottom-color: rgba(26, 26, 26, 0.10); }
     .note-row:hover { color: var(--amber); }
     .note-row .ts {
       display: block;
-      font-size: 9px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.15em;
       text-transform: uppercase; color: var(--dim);
       margin-bottom: 4px;
       font-variant-numeric: tabular-nums;
@@ -1491,12 +1501,12 @@
       gap: 6px;
     }
     .brief-cell .lbl {
-      font-size: 10px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.24em;
       text-transform: uppercase; color: var(--dim);
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
     }
     .brief-cell .val {
-      font-size: 22px; font-weight: 300;
+      font-size: var(--t-title); font-weight: 300;
       letter-spacing: 0.02em;
       color: var(--fg);
       font-variant-numeric: tabular-nums;
@@ -1504,7 +1514,7 @@
       line-height: 1.05;
     }
     .brief-cell .sub {
-      font-size: 10px; letter-spacing: 0.16em;
+      font-size: var(--t-micro); letter-spacing: 0.09em;
       color: var(--dim);
       font-variant-numeric: tabular-nums;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
@@ -1519,7 +1529,7 @@
        a row that breaks leaves the detail strip alone on the last line and
        a lone line is an accident. */
     .plan-brief .brief-wx { grid-column: 1 / -1; }
-    .plan-brief .brief-wx .val { font-size: 26px; }
+    .plan-brief .brief-wx .val { font-size: var(--t-title); }
     @media (min-width: 900px) {
       .plan-brief .brief-wx {
         flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 12px;
@@ -1527,14 +1537,14 @@
     }
     /* AQI spans full row too — it's Bangkok-context, like weather */
     .plan-brief .brief-aqi { grid-column: 1 / -1; }
-    .plan-brief .brief-aqi .val { font-size: 26px; transition: color 0.3s ease; }
+    .plan-brief .brief-aqi .val { font-size: var(--t-title); transition: color 0.3s ease; }
     @media (min-width: 480px) {
       .plan-brief { grid-template-columns: 1fr 1fr 1fr 1fr; }
     }
 
     .plan-section { margin-bottom: 26px; }
     .plan-section-label {
-      font-size: 10px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.24em;
       text-transform: uppercase; color: var(--dim);
       padding-bottom: 10px;
       border-bottom: 1px solid var(--line);
@@ -1558,9 +1568,9 @@
       color: var(--fg);
       cursor: pointer;
       min-height: 64px;
-      padding: 10px 12px;
-      display: flex; flex-direction: column;
-      align-items: flex-start; justify-content: space-between;
+      padding: 12px; position: relative;
+      display: flex; flex-direction: column; gap: 5px;
+      align-items: flex-start;
       font-family: inherit;
       -webkit-tap-highlight-color: transparent;
       transition: color 0.12s, background 0.12s;
@@ -1568,14 +1578,14 @@
     .plan-cell:active { background: rgba(245, 158, 11, 0.08); }
     .plan-cell:hover { color: var(--amber); }
     .plan-cell .code {
-      font-size: 11px; letter-spacing: 0.18em;
+      font-size: var(--t-micro); letter-spacing: 0.18em; padding-right: 12px;
       color: inherit; line-height: 1.15;
       word-break: break-word;
     }
     .plan-cell .title {
-      font-size: 9px;
+      font-size: var(--t-micro);
       line-height: 1.35;
-      letter-spacing: 0.04em;
+      letter-spacing: 0;
       color: var(--dim);
       text-align: left;
     }
@@ -1584,7 +1594,7 @@
       width: 8px; height: 8px;
       border-radius: 50%;             /* true circle — Codex Incident exception */
       background: rgba(245, 245, 240, 0.18); /* unknown */
-      align-self: flex-start;
+      position: absolute; top: 14px; right: 12px;   /* a long name used to run into it */
     }
     .plan-cell[data-status="ok"]   .dot { background: var(--amber); }
     .plan-cell[data-status="fail"] .dot { background: #c44; }
@@ -1613,12 +1623,12 @@
     .plan-row:hover { color: var(--amber); }
     .plan-row:active { background: rgba(245, 158, 11, 0.08); }
     .plan-row .glyph {
-      flex: none; width: 28px; font-size: 14px;
+      flex: none; width: 28px; font-size: var(--t-body);
       color: var(--amber);
     }
-    .plan-row .title { flex: 1; font-size: 13px; letter-spacing: 0.02em; }
-    .plan-row .meta { font-size: 10px; letter-spacing: 0.16em; color: var(--dim); text-transform: uppercase; font-variant-numeric: tabular-nums; }
-    .plan-row .lock  { font-size: 10px; color: var(--dim); }
+    .plan-row .title { flex: 1; font-size: var(--t-body); letter-spacing: 0; }
+    .plan-row .meta { font-size: var(--t-micro); letter-spacing: 0.09em; color: var(--dim); text-transform: uppercase; font-variant-numeric: tabular-nums; }
+    .plan-row .lock  { font-size: var(--t-micro); color: var(--dim); }
 
     /* Philosophy strip — quiet pitch above the footer.
        Same hairline rule pattern as section labels. */
@@ -1629,15 +1639,15 @@
       border-bottom: 1px solid var(--line);
     }
     .plan-philo .label {
-      font-size: 10px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.24em;
       text-transform: uppercase; color: var(--dim);
       margin-bottom: 14px;
     }
     .plan-philo p {
-      font-size: 13px;
+      font-size: var(--t-body);
       line-height: 1.55;
       color: var(--fg);
-      letter-spacing: 0.01em;
+      letter-spacing: 0;
       /* A measure a reader can actually finish: 65ch. On a 1,400px desk
          the old full-width measure ran to ~176 characters — three times
          the eye's comfortable span. The margin on the right is the
@@ -1662,7 +1672,7 @@
       color: var(--bg);
       border: 0; border-radius: 0;
       font-family: inherit;
-      font-size: 10px; letter-spacing: 0.28em;
+      font-size: var(--t-micro); letter-spacing: 0.20em;
       text-transform: uppercase;
       white-space: nowrap;
       cursor: pointer;
@@ -1684,7 +1694,7 @@
       color: var(--fg);
       cursor: pointer; z-index: 30;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 10px; letter-spacing: 0.32em;
+      font-size: var(--t-micro); letter-spacing: 0.24em;
       text-transform: uppercase;
       opacity: 0; pointer-events: none;
       transition: opacity 1.5s ease 1.7s, color 0.15s, border-color 0.15s, background 0.6s ease;
@@ -1740,7 +1750,7 @@
     .ioc-head {
       display: flex; align-items: baseline; gap: 14px;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.32em; text-transform: uppercase;
       color: #e8eef4;
       flex: 0 0 auto;
     }
@@ -1750,7 +1760,7 @@
     .ioc-close {
       margin-left: auto;
       background: none; border: 1px solid #2a3440; color: #9fb3c8;
-      font-family: inherit; font-size: 10px; letter-spacing: 0.28em;
+      font-family: inherit; font-size: var(--t-micro); letter-spacing: 0.20em;
       padding: 8px 14px; cursor: pointer; min-height: 36px;
     }
     .ioc-close:hover { color: var(--amber); border-color: var(--amber); }
@@ -1794,7 +1804,7 @@
       display: flex; align-items: baseline; gap: 8px;
       padding: 6px 8px;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.04em; text-transform: uppercase;
       background: #04060a;
       border-top: 1px solid #141b23;
     }
@@ -1831,7 +1841,7 @@
     }
     @media (max-width: 600px) {
       #ioc { padding: 10px; gap: 10px; }
-      .ioc-head { gap: 10px; font-size: 10px; letter-spacing: 0.12em; }
+      .ioc-head { gap: 10px; font-size: var(--t-micro); letter-spacing: 0.05em; }
       .ioc-cell img { min-height: 104px; }
     }
 
@@ -1864,7 +1874,7 @@
         bottom: calc(80px + var(--sab));
         min-width: 64px; height: 44px;
         padding: 0 10px;
-        font-size: 9px;
+        font-size: var(--t-micro);
       }
     }
 
@@ -1888,8 +1898,8 @@
       display: inline-flex; align-items: center;
       gap: 0.5rem;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 10px;
-      letter-spacing: 0.24em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--fg);
       mix-blend-mode: difference;
@@ -1928,8 +1938,8 @@
       color: var(--fg);
       cursor: pointer;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 10px;
-      letter-spacing: 0.32em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.24em;
       text-transform: uppercase;
       opacity: 0;
       pointer-events: none;
@@ -1940,7 +1950,7 @@
     body[data-view="room"] .hud-chip { opacity: 0.92; pointer-events: auto; }
     .hud-chip:hover { color: var(--amber); border-color: var(--amber); }
     .hud-chip:active { background: rgba(245, 158, 11, 0.06); }
-    .hud-chip-glyph { font-size: 11px; color: var(--amber); }
+    .hud-chip-glyph { font-size: var(--t-micro); color: var(--amber); }
 
     /* ── The truck's switches ────────────────────────────────
        Three chips, shown only while you are in the truck. They are the
@@ -1980,7 +1990,7 @@
         transform: translateY(4px);
         justify-content: center;
         text-align: center;
-        font-size: 9px;
+        font-size: var(--t-micro);
       }
       body.driving .discover-toast.in { transform: translateY(0); }
     }
@@ -2065,8 +2075,8 @@
       padding-top: 4px;
       border-top: 1px solid rgba(148, 163, 184, 0.22);
       color: var(--dim);
-      font-size: 8px;
-      letter-spacing: 0.08em;
+      font-size: var(--t-micro);
+      letter-spacing: 0;
     }
     .solar-route > span { gap: 4px; }
     .solar-needle {
@@ -2102,7 +2112,7 @@
       z-index: 31;
       pointer-events: none;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 11px;
+      font-size: var(--t-micro);
       letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--amber);
@@ -2125,7 +2135,7 @@
         right: calc(14px + var(--sar));
         min-height: 36px;
         padding: 0 12px;
-        font-size: 9px;
+        font-size: var(--t-micro);
       }
       #discover-chip {
         top: auto;
@@ -2149,11 +2159,11 @@
       }
       .discover-toast {
         bottom: calc(112px + var(--sab));
-        font-size: 10px;
+        font-size: var(--t-micro);
         min-height: 40px;
       }
       .room-hud-cluster.top-left {
-        font-size: 9px;
+        font-size: var(--t-micro);
         gap: 0.35rem;
       }
     }
@@ -2169,8 +2179,8 @@
       border: 1px solid var(--line);
       color: var(--fg);
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 10px;
-      letter-spacing: 0.32em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.24em;
       text-transform: uppercase;
       pointer-events: none;
       z-index: 27;
@@ -2180,7 +2190,7 @@
     }
     .tilt-hint.show { opacity: 0.92; }
     .tilt-hint-glyph {
-      font-size: 13px;
+      font-size: var(--t-body);
       color: var(--amber);
       animation: tilt-wobble 1.6s ease-in-out infinite;
       display: inline-block;
@@ -2191,7 +2201,7 @@
       50%      { transform: rotate(18deg); }
     }
     @media (max-width: 600px) {
-      .tilt-hint { font-size: 9px; padding: 0.5rem 0.85rem; }
+      .tilt-hint { font-size: var(--t-micro); padding: 0.5rem 0.85rem; }
     }
 
     /* ── Intent line: top-center, click-to-edit, persists per day ── */
@@ -2202,7 +2212,7 @@
       display: inline-flex; align-items: center; gap: 0.5rem;
       background: transparent; border: none;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 11px;
+      font-size: var(--t-micro);
       letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--fg);
@@ -2237,7 +2247,7 @@
     .intent-text.placeholder { opacity: 0.55; font-weight: 400; }
     @media (max-width: 600px) {
       .intent-line {
-        font-size: 9px;
+        font-size: var(--t-micro);
         top: calc(56px + var(--sat));   /* clear the HUD top-left cluster on phones */
       }
       .intent-text { max-width: 200px; }
@@ -2267,8 +2277,8 @@
       left: 50%; transform: translateX(-50%);
       display: inline-flex; gap: 0.55rem; align-items: baseline;
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 9px;
-      letter-spacing: 0.24em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.09em;
       text-transform: uppercase;
       color: var(--fg);
       opacity: 0;
@@ -2311,18 +2321,18 @@
     }
 
     @media (max-width: 600px) {
-      .brand   { font-size: 16px; top: calc(18px + var(--sat)); left: calc(20px + var(--sal)); }
-      .caption { font-size: 8px; top: calc(42px + var(--sat)); left: calc(20px + var(--sal)); }
+      .brand   { font-size: var(--t-body); top: calc(18px + var(--sat)); left: calc(20px + var(--sal)); }
+      .caption { font-size: var(--t-micro); top: calc(42px + var(--sat)); left: calc(20px + var(--sal)); }
       /* Change copy + move so it doesn't crowd the menu button */
-      .hint    { font-size: 7px; bottom: calc(84px + var(--sab)); left: calc(20px + var(--sal)); letter-spacing: 0.16em; max-width: 60vw; }
+      .hint    { font-size: var(--t-micro); bottom: calc(84px + var(--sab)); left: calc(20px + var(--sal)); letter-spacing: 0; max-width: 60vw; }
       /* The room's buttons live on the left on a phone (the right thumb
          owns the stick), so the links go to the right, above the stick's
          ring. Left-aligned, "Biography & selected work" sat behind the
          MENU button. A 14px gap still let that link cross the button by
          a few pixels at 390; 8px holds it clear. */
-      .overlay .meta    { right: calc(20px + var(--sar)); left: auto; bottom: calc(18px + var(--sab)); gap: 8px; font-size: 8px; }
+      .overlay .meta    { right: calc(20px + var(--sar)); left: auto; bottom: calc(18px + var(--sab)); gap: 8px; font-size: var(--t-micro); }
       .lang    { top: calc(18px + var(--sat)); right: calc(20px + var(--sar)); gap: 0; }
-      .lang button { padding: 4px 6px; font-size: 10px; min-width: 36px; min-height: 32px; }
+      .lang button { padding: 4px 6px; font-size: var(--t-micro); min-width: 36px; min-height: 32px; }
 
       /* Modal becomes a full-bleed sheet — no padding around it, edge-to-edge,
          feels like a native iOS view. */
@@ -2343,8 +2353,7 @@
         to   { opacity: 1; transform: translateY(0); }
       }
       .modal-qr { width: 220px; height: 220px; }
-      .modal-title { font-size: 22px; }
-      .city-time { font-size: 40px; }
+      .modal-title { font-size: var(--t-title); }
 
       .menu-btn {
         right: calc(14px + var(--sar));
@@ -2353,10 +2362,11 @@
         height: 56px;
         min-width: 56px;
         padding: 0;
+        justify-content: center;
         font-size: 0;             /* hide the "MENU" label, keep the ☰ glyph */
         gap: 0;
       }
-      .menu-btn::before { font-size: 22px; }
+      .menu-btn::before { font-size: var(--t-title); }
 
       /* Music modal on phone — track list expands to fill the empty space
          under the controls so it feels like an album page, not a card. */
@@ -2366,7 +2376,7 @@
 
     /* True portrait on any size (phones, tablets) — bigger tap targets */
     @media (orientation: portrait) {
-      .modal-visit { padding: 16px 30px; min-height: 48px; font-size: 12px; }
+      .modal-visit { padding: 16px 30px; min-height: 48px; font-size: var(--t-body); }
       .modal-close { width: 48px; height: 48px; }
     }
 
@@ -2417,7 +2427,7 @@
   border-bottom: 1px solid var(--line);
 }
 .cmd-input-wrap .prompt {
-  font-size: 16px;
+  font-size: var(--t-body);
   color: var(--amber);
   flex: none;
 }
@@ -2427,7 +2437,7 @@
   border: none;
   color: var(--fg);
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 14px;
+  font-size: var(--t-body);
   font-weight: 300;
   letter-spacing: 0.04em;
   outline: none;
@@ -2437,8 +2447,8 @@
   color: var(--dim);
 }
 .cmd-shortcut-hint {
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--dim);
   flex: none;
@@ -2451,8 +2461,8 @@
   -webkit-overflow-scrolling: touch;
 }
 .cmd-group-label {
-  font-size: 9px;
-  letter-spacing: 0.45em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--amber);
   padding: 12px 20px 6px;
@@ -2474,7 +2484,7 @@
   color: var(--fg);
   cursor: pointer;
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 13px;
+  font-size: var(--t-body);
   font-weight: 300;
   text-align: left;
   -webkit-tap-highlight-color: transparent;
@@ -2488,7 +2498,7 @@
 .cmd-item .g {
   flex: none;
   width: 24px;
-  font-size: 14px;
+  font-size: var(--t-body);
   text-align: center;
   color: var(--dim);
 }
@@ -2500,8 +2510,8 @@
   flex: 1;
 }
 .cmd-item .meta {
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--dim);
   flex: none;
@@ -2509,9 +2519,9 @@
 .cmd-empty {
   padding: 32px 20px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--t-body);
   color: var(--dim);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.05em;
 }
 
 /* ── Ambient particle canvas overlay ──────────────────────── */
@@ -2555,8 +2565,8 @@
   border: 1px solid var(--line);
   color: var(--dim);
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 .webgl-fallback.in {
@@ -2573,8 +2583,8 @@
   color: var(--fg);
   border: 1px solid var(--line);
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
   transition: opacity 0.15s;
@@ -2611,9 +2621,9 @@ body[data-no-webgl][data-view="room"] .hint {
   background: rgba(245, 245, 240, 0.08);
   border: 1px solid rgba(245, 245, 240, 0.15);
   border-radius: 3px;
-  font-size: 9px;
+  font-size: var(--t-micro);
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   color: var(--dim);
   margin-left: auto;
 }
@@ -2656,7 +2666,7 @@ body[data-no-webgl][data-view="room"] .hint {
 }
 .offboard-q-text {
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 10px; letter-spacing: 0.36em; text-transform: uppercase;
+  font-size: var(--t-micro); letter-spacing: 0.27em; text-transform: uppercase;
   color: var(--dim); text-align: center;
   max-width: 260px; line-height: 1.8;
 }
@@ -2666,7 +2676,7 @@ body[data-no-webgl][data-view="room"] .hint {
   border: 1px solid rgba(245, 245, 240, 0.22);
   color: var(--fg);
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 10px; letter-spacing: 0.30em; text-transform: uppercase;
+  font-size: var(--t-micro); letter-spacing: 0.22em; text-transform: uppercase;
   padding: 13px 26px; cursor: pointer;
   min-height: 44px; min-width: 90px;
   -webkit-tap-highlight-color: transparent;
@@ -2681,7 +2691,7 @@ body[data-theme="light"] .offboard-btn:focus-visible { border-color: rgba(26,26,
 .offboard-dismiss {
   margin-top: 28px;
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+  font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
   color: var(--dim); cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   background: transparent; border: none; padding: 8px 16px; min-height: 44px;
@@ -2717,7 +2727,7 @@ body[data-theme="light"] .offboard-btn:focus-visible { border-color: rgba(26,26,
 }
 .door-mark {
   font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-  font-weight: 700; font-size: 22px;
+  font-weight: 700; font-size: var(--t-title);
   letter-spacing: 0.06em; color: #f5f5f0;
   margin: 0 0 4px;
 }
@@ -2728,7 +2738,7 @@ body[data-theme="light"] .offboard-btn:focus-visible { border-color: rgba(26,26,
 }
 .door-sub {
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+  font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
   color: rgba(245, 245, 240, 0.55);
 }
 .door-rule {
@@ -2737,7 +2747,7 @@ body[data-theme="light"] .offboard-btn:focus-visible { border-color: rgba(26,26,
 }
 .door-tag {
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+  font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
   color: rgba(245, 245, 240, 0.55); margin-bottom: 12px;
 }
 .door-list {
@@ -2761,27 +2771,27 @@ body[data-theme="light"] .offboard-btn:focus-visible { border-color: rgba(26,26,
 }
 .door-btn .eyebrow {
   display: block; font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+  font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
   color: rgba(245, 245, 240, 0.55); margin-bottom: 8px;
 }
 .door-btn .title {
   display: block; font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-  font-weight: 700; font-size: 15px; letter-spacing: 0.04em;
+  font-weight: 700; font-size: var(--t-body); letter-spacing: 0.04em;
   margin-bottom: 4px; color: #f5f5f0;
 }
 .door-btn .sub {
   display: block; font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 10px; line-height: 1.55; color: rgba(245, 245, 240, 0.55);
+  font-size: var(--t-micro); line-height: 1.55; color: rgba(245, 245, 240, 0.55);
 }
 .door-divider {
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
-  color: rgba(245, 245, 240, 0.35); padding: 8px 0; text-align: center;
+  font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
+  color: rgba(245, 245, 240, 0.62); padding: 8px 0; text-align: center;
 }
 .door-foot {
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
-  color: rgba(245, 245, 240, 0.4);
+  font-size: var(--t-micro); letter-spacing: 0.05em; text-transform: uppercase;
+  color: rgba(245, 245, 240, 0.62);
   margin-top: 8px; line-height: 1.7;
 }
 
@@ -2835,11 +2845,11 @@ body[data-door="open"] .lang .sep { color: rgba(245, 245, 240, 0.5); }
   .door-sub { display: none; }
   /* Two bordered buttons already read as two ways in. */
   .door-divider { display: none; }
-  .door-rule { margin: 10px 0; }
+  .door-rule { margin: 7px 0; }
   .door-btn { padding: 12px 12px; }
   .door-btn .eyebrow { margin-bottom: 6px; }
   .door-btn .title { margin-bottom: 3px; }
-  .door-foot { margin-top: 10px; font-size: 8px; letter-spacing: 0.14em; }
+  .door-foot { margin-top: 4px; line-height: 1.4; letter-spacing: 0; }
 }
 
 /* Guest mode — hide host-only surfaces. A guest gets the parts that are
@@ -2883,20 +2893,20 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
 .plan-card-guest .body { flex: 1 1 auto; min-width: 0; }
 .plan-card-guest .eyebrow {
   display: block; font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+  font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
   color: var(--dim); margin-bottom: 6px;
 }
 .plan-card-guest .title {
   display: block; font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-  font-weight: 700; font-size: 15px; letter-spacing: 0.04em; margin-bottom: 4px;
+  font-weight: 700; font-size: var(--t-body); letter-spacing: 0.04em; margin-bottom: 4px;
 }
 .plan-card-guest .sub {
   display: block; font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 11px; line-height: 1.5; color: var(--dim);
+  font-size: var(--t-micro); line-height: 1.5; color: var(--dim);
 }
 .plan-card-guest .arrow {
   flex: 0 0 auto; font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 14px; color: var(--dim); padding-left: 6px;
+  font-size: var(--t-body); color: var(--dim); padding-left: 6px;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -2910,7 +2920,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
   background: var(--bg); color: var(--fg);
   border: 1px solid var(--fg);
   font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-  font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+  font-size: var(--t-micro); letter-spacing: 0.22em; text-transform: uppercase;
   padding: 10px 20px; text-decoration: none;
   transition: transform 0.15s ease;
 }
@@ -2933,8 +2943,8 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .plan-head .brand-mark .os-word {
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 10px; font-weight: 400;
-      letter-spacing: 0.32em;
+      font-size: var(--t-micro); font-weight: 400;
+      letter-spacing: 0.24em;
       color: var(--dim);
       margin-left: 8px;
       vertical-align: 4px;
@@ -2951,7 +2961,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       border: 1px solid var(--line);
       color: var(--dim);
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.20em; text-transform: uppercase;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: color 0.15s, border-color 0.15s;
@@ -2988,18 +2998,18 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       -webkit-tap-highlight-color: transparent;
     }
     .os-lbl {
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       color: var(--dim); flex: 0 0 auto;
     }
     .os-intent-t {
-      font-size: 13px; letter-spacing: 0.04em;
+      font-size: var(--t-body); letter-spacing: 0;
       color: var(--fg);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .os-intent-t.placeholder { color: var(--dim); text-transform: uppercase; letter-spacing: 0.2em; font-size: 10px; }
+    .os-intent-t.placeholder { color: var(--dim); text-transform: uppercase; letter-spacing: 0.13em; font-size: var(--t-micro); }
     .os-intent:hover .os-intent-t { color: var(--amber); }
     .os-focus {
-      font-size: 9px; letter-spacing: 0.28em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase;
       color: var(--dim); flex: 0 0 auto;
     }
 
@@ -3018,18 +3028,18 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .agenda-meta {
       margin-left: auto;
-      font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.04em; text-transform: uppercase;
       color: var(--dim); font-variant-numeric: tabular-nums;
     }
     .agenda-device, .agenda-keep {
       background: none; border: 0; padding: 0;
-      font: inherit; font-size: 9px; letter-spacing: 0.22em;
+      font: inherit; font-size: var(--t-micro); letter-spacing: 0.07em;
       text-transform: uppercase; color: var(--dim); cursor: pointer;
     }
     .agenda-device:hover, .agenda-device:focus-visible,
     .agenda-keep:hover, .agenda-keep:focus-visible { color: var(--fg); outline: none; }
     .agenda-state {
-      font-size: 13px; letter-spacing: 0.04em;
+      font-size: var(--t-body); letter-spacing: 0;
       color: var(--dim); padding: 6px 0 8px;
     }
     .agenda-form {
@@ -3042,14 +3052,14 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       flex: 0 1 24rem; width: 24rem; min-width: 0; max-width: 100%;
       background: transparent; border: 0;
       border-bottom: 1px solid var(--line);
-      color: var(--fg); font: inherit; font-size: 12px;
+      color: var(--fg); font: inherit; font-size: var(--t-body);
       padding: 6px 0; cursor: text;
       user-select: text; -webkit-user-select: text;
     }
     #agenda-token { flex-basis: 10rem; width: 10rem; }
     .agenda-input:focus { outline: none; border-bottom-color: var(--fg); }
     .agenda-kicker {
-      font-size: 9px; font-weight: 300; letter-spacing: 0.32em;
+      font-size: var(--t-micro); font-weight: 300; letter-spacing: 0.15em;
       text-transform: uppercase; color: var(--dim);
       margin: 12px 0 0;
     }
@@ -3062,16 +3072,16 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       border-top: 1px solid var(--line);
     }
     .agenda-when {
-      font-size: 12px; font-variant-numeric: tabular-nums;
+      font-size: var(--t-body); font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     .agenda-title {
-      display: block; font-size: 13px; letter-spacing: 0.02em;
+      display: block; font-size: var(--t-body); letter-spacing: 0;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .agenda-where, .agenda-hold {
       display: block; margin-top: 3px;
-      font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.02em; text-transform: uppercase;
       color: var(--dim);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
@@ -3100,7 +3110,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       min-height: 88px;
       padding: 16px 10px 14px;
       display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
+      align-items: center; justify-content: flex-start;
       gap: 7px;
       font-family: inherit;
       -webkit-tap-highlight-color: transparent;
@@ -3115,8 +3125,8 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       min-height: 2.75rem; padding: .5rem .75rem; gap: .65rem;
       display: flex; flex-direction: row; border: 1px solid var(--line);
     }
-    body[data-mode="host"] #os-primary #hud-focus .g { font-size: 1.25rem; }
-    .os-updates #os-updates-title { margin: 0 0 .4rem; color: var(--fg); font-size: .8125rem; }
+    body[data-mode="host"] #os-primary #hud-focus .g { font-size: var(--t-title); }
+    .os-updates #os-updates-title { margin: 0 0 .4rem; color: var(--fg); font-size: var(--t-body); }
     body[data-lang="zh"] .os-updates #os-updates-title,
     body[data-lang="zh"] #os-primary .os-tile .t { letter-spacing: 0; }
     .os-updates ul { list-style: none; padding: 0; margin: 0; }
@@ -3124,16 +3134,16 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     .os-updates a {
       display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
       gap: .65rem; padding: .5rem 0; min-height: 2.75rem;
-      align-items: start; color: var(--fg); font-size: .8125rem;
+      align-items: start; color: var(--fg); font-size: var(--t-body);
       text-decoration: none; overflow-wrap: anywhere;
     }
     .os-updates a:hover, .os-updates a:focus-visible { color: var(--amber); }
     .os-update-source { text-decoration: underline; text-underline-offset: .2em; }
     .os-update-info small { display: block; color: var(--fg); opacity: .8; font-size: inherit; }
-    .os-updates summary { cursor: pointer; width: fit-content; padding: .5rem 0; font-size: .8125rem; }
+    .os-updates summary { cursor: pointer; width: fit-content; padding: .5rem 0; font-size: var(--t-body); }
     .os-tile:active { background: rgba(245, 158, 11, 0.08); }
     .os-tile .g {
-      font-size: 20px; line-height: 1;
+      font-size: var(--t-title); line-height: 1;
       color: var(--fg); opacity: 0.7;
     }
     /* The one amber on this grid. Deep work is what the OS is for. */
@@ -3149,20 +3159,20 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       gap: 16px;
       text-align: left;
     }
-    body:not([data-mode="guest"]) #hud-focus .g { font-size: 32px; }
+    body:not([data-mode="guest"]) #hud-focus .g { font-size: var(--t-display); }
     body:not([data-mode="guest"]) #hud-focus .t {
-      font-size: 14px;
+      font-size: var(--t-body);
       letter-spacing: 0.38em;
     }
     body:not([data-mode="guest"]) #hud-focus .r {
-      font-size: 11px;
+      font-size: var(--t-micro);
       color: var(--amber);
     }
     .os-tile .t {
-      font-size: 10px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.24em; text-transform: uppercase;
     }
     .os-tile .r {
-      font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.04em; text-transform: uppercase;
       color: var(--dim);
       font-variant-numeric: tabular-nums;
       text-align: center; line-height: 1.3;
@@ -3176,11 +3186,11 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
          if you asked it to. */
       display: flex; justify-content: space-between; align-items: baseline;
       width: 100%; background: none; border: 0; padding: 0;
-      font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit;
+      font-family: inherit;
       cursor: pointer; text-align: left;
     }
     .os-signals-label:hover { color: var(--fg); }
-    .os-fold { color: var(--dim); font-size: 14px; }
+    .os-fold { color: var(--dim); font-size: var(--t-body); }
     #plan-brief.folded { display: none; }   /* id-level: the grid rule below would otherwise win */
 
     /* THE FOLLY — the clock is the one element that ignores the content
@@ -3215,6 +3225,22 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       .os-tile { min-height: 96px; }
     }
 
+    /* A wide desk is two columns: what you do on the left, the hour on the
+       right. It used to be one column stretched to 1400px, with the clock
+       below the fold of a page that is left open all day. */
+    @media (min-width: 1000px) {
+      body[data-mode="host"][data-view="plan"] #plan {
+        display: grid; align-content: start; column-gap: 40px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      body[data-mode="host"] #plan > * { grid-column: 1 / -1; min-width: 0; }
+      body[data-mode="host"] #plan > :is(.os-today, #os-primary, .os-updates, #agenda) { grid-column: 1; }
+      body[data-mode="host"] #plan > .plan-clock { grid-column: 2; grid-row: 3 / span 4; margin-inline: 0; padding-inline: 0; border-bottom: 0; }
+      body[data-mode="host"] #plan > #agenda { align-self: start; border-bottom: 0; }
+      body[data-mode="host"] .fleet-incidents { max-width: 34rem; }
+      body[data-mode="host"][data-view="plan"] #plan .os-grid { grid-template-columns: repeat(9, 1fr); }
+    }
+
     /* Phone: the brand needs the full width, so the system controls drop
        to their own row rather than squeezing the role line into three. */
     /* Narrow bar: the brand takes its own row and the controls sit under
@@ -3238,7 +3264,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
         margin-bottom: 4px;
       }
       .os-today { flex-wrap: nowrap; }
-      .os-intent-t { font-size: 12px; }
+      .os-intent-t { font-size: var(--t-body); }
     }
 
     /* ════════════════════════════════════════════════════════
@@ -3259,11 +3285,11 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       margin-bottom: 18px;
     }
     .fleet-lbl {
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       color: var(--dim);
     }
     .fleet-sum {
-      font-size: 13px; letter-spacing: 0.12em;
+      font-size: var(--t-body); letter-spacing: 0.07em;
       color: var(--fg); font-variant-numeric: tabular-nums;
     }
     /* Feedback that a refresh actually landed — without it, a board that
@@ -3275,7 +3301,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .fleet-meta {
       margin-left: auto; flex-wrap: wrap;
-      font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.04em; text-transform: uppercase;
       color: var(--dim); font-variant-numeric: tabular-nums;
       display: flex; align-items: baseline; gap: 6px;
     }
@@ -3302,7 +3328,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
 
     .fleet-line { margin-bottom: 18px; }
     .fleet-line-lbl {
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       color: var(--dim); margin-bottom: 10px;
     }
     /* The board is a grid of fixed columns, not a wrapping row of
@@ -3339,7 +3365,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       box-shadow: inset 0 0 0 3px var(--bg);
     }
     .fleet-stn .fleet-code {
-      font-size: 9px; letter-spacing: 0.14em;
+      font-size: var(--t-micro); letter-spacing: 0.01em;
       color: var(--dim);
       overflow: hidden; text-overflow: ellipsis;
       max-width: 100%; white-space: nowrap;
@@ -3352,7 +3378,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       animation: os-breathe 1.8s ease-in-out infinite;
     }
     .fleet-stn[data-state="down"] .fleet-code { color: var(--amber); }
-    .fleet-line[data-line="parked"] .fleet-stn { border-top-style: dashed; opacity: 0.45; }
+    .fleet-line[data-line="parked"] .fleet-stn { border-top-style: dashed; opacity: 0.88; }
     .fleet-stn[data-state="parked"] .fleet-dot { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
     .fleet-stn.open { color: var(--amber); }
 
@@ -3369,16 +3395,16 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .fleet-detail-head a {
       color: var(--fg); text-decoration: none;
-      font-size: 12px; letter-spacing: 0.04em;
+      font-size: var(--t-body); letter-spacing: 0;
       border-bottom: 1px solid var(--line);
     }
     .fleet-detail-head a:hover { color: var(--amber); border-color: var(--amber); }
     .fleet-detail-code {
-      font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim);
+      font-size: var(--t-micro); letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim);
     }
     .fleet-detail-row {
       display: flex; gap: 22px; flex-wrap: wrap;
-      font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.09em; text-transform: uppercase;
       color: var(--dim); margin-bottom: 12px;
     }
     .fleet-detail-row b { color: var(--fg); font-weight: 400; margin-left: 4px; }
@@ -3392,13 +3418,13 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .fleet-spark-cap,
     .fleet-detail-note {
-      font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.07em; text-transform: uppercase;
       color: var(--dim); margin-top: 8px;
     }
 
     /* Incident log */
     .fleet-inc-lbl {
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       color: var(--dim); margin-bottom: 8px;
     }
     .fleet-inc {
@@ -3407,7 +3433,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       gap: 12px; align-items: baseline;
       padding: 7px 0;
       border-top: 1px solid var(--line);
-      font-size: 10px; letter-spacing: 0.1em;
+      font-size: var(--t-micro); letter-spacing: 0.04em;
       color: var(--dim); font-variant-numeric: tabular-nums;
     }
     .fleet-inc .n { color: var(--fg); letter-spacing: 0.18em; }
@@ -3418,7 +3444,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
       border-top: 1px solid var(--line);
       margin-top: 16px; padding-top: 12px;
-      font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.07em; text-transform: uppercase;
       color: var(--dim);
     }
     .fleet-foot .dot {
@@ -3469,7 +3495,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       border: 1px solid var(--line);
       color: var(--dim);
       font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       cursor: pointer;
       opacity: 0;
       transition: opacity 0.4s ease, color 0.2s, border-color 0.2s;
@@ -3498,7 +3524,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     .sky-top {
       display: flex; justify-content: space-between; align-items: baseline;
       gap: 16px; flex-wrap: wrap;
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       color: var(--dim);
     }
     .sky-place { color: var(--fg); opacity: 0.75; }
@@ -3508,7 +3534,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       position: absolute; left: 0; right: 0;
       top: 50%; transform: translateY(-50%);
       text-align: center;
-      font-size: 10px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.24em; text-transform: uppercase;
       color: var(--amber);
       min-height: 14px;
     }
@@ -3523,7 +3549,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       background: transparent; border: 0;
       color: var(--dim);
       font-family: inherit;
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: color 0.2s;
@@ -3544,7 +3570,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       padding: 6px 0;
       color: var(--dim);
       font-family: inherit;
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: color 0.2s ease, opacity 0.2s ease;
@@ -3582,7 +3608,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       display: flex; flex-wrap: wrap; justify-content: center;
       gap: 2px 10px;
       text-align: center;
-      font-size: 11px; line-height: 1.45; letter-spacing: 0.11em; text-transform: uppercase;
+      font-size: var(--t-micro); line-height: 1.45; letter-spacing: 0.11em; text-transform: uppercase;
       color: var(--dim);
       padding: 5px 8px;
       background: rgba(255, 255, 255, 0.82);
@@ -3601,7 +3627,8 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     /* On a phone the caption wraps to two lines and reaches the link row
        in the bottom-right corner. It steps up above it. */
     @media (max-width: 640px) {
-      .ground-cap { bottom: calc(46px + var(--sab)); }
+      .ground-cap { bottom: calc(46px + var(--sab)); letter-spacing: 0; }
+      .ground-cap-meta { white-space: normal; }
     }
     /* Keep the ground caption clear of the room's floating FOCUS button */
     .ground-hud .sky-top { padding-right: 150px; }
@@ -3634,12 +3661,12 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
     }
     .brief-meta {
-      font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.07em; text-transform: uppercase;
       color: var(--dim); font-variant-numeric: tabular-nums;
     }
     .brief-title {
       font-family: 'Josefin Sans', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
-      font-weight: 300; font-size: 22px; letter-spacing: 0.02em;
+      font-weight: 300; font-size: var(--t-title); letter-spacing: 0.02em;
       color: var(--fg); margin-bottom: 16px; line-height: 1.2;
     }
     .brief-controls {
@@ -3652,7 +3679,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       background: transparent;
       border: 1px solid var(--amber);
       color: var(--amber);
-      font-family: inherit; font-size: 13px;
+      font-family: inherit; font-size: var(--t-body);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: background 0.12s;
@@ -3680,7 +3707,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .brief-time {
       flex: 0 0 auto;
-      font-size: 9px; letter-spacing: 0.14em;
+      font-size: var(--t-micro); letter-spacing: 0.01em;
       color: var(--dim); font-variant-numeric: tabular-nums;
     }
 
@@ -3694,11 +3721,11 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       min-height: 44px;
     }
     .brief-story .s-title {
-      font-size: 12px; letter-spacing: 0.01em; line-height: 1.4;
+      font-size: var(--t-body); letter-spacing: 0; line-height: 1.4;
     }
     .brief-story .s-meta {
       flex: 0 0 auto;
-      font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.02em; text-transform: uppercase;
       color: var(--dim); font-variant-numeric: tabular-nums;
     }
     .brief-story:hover .s-title { color: var(--amber); }
@@ -3708,13 +3735,13 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       padding-top: 10px; margin-bottom: 14px;
     }
     .brief-transcript summary {
-      font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
       color: var(--dim); cursor: pointer; min-height: 24px;
     }
     .brief-transcript summary:hover { color: var(--amber); }
     .brief-transcript-body {
       margin-top: 12px;
-      font-size: 12px; line-height: 1.75;
+      font-size: var(--t-body); line-height: 1.75;
       color: var(--fg); opacity: 0.85;
       white-space: pre-wrap;
       max-height: 300px; overflow-y: auto;
@@ -3737,7 +3764,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       border-right: 0;
       color: var(--dim);
       font-family: inherit;
-      font-size: 9px; letter-spacing: 0.18em;
+      font-size: var(--t-micro); letter-spacing: 0.04em;
       line-height: 1.45;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
@@ -3749,8 +3776,8 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
        the rest of the cluster. Present so a stale cache is visible at a
        glance instead of being argued about. */
     .hud-build {
-      font-size: 9px;
-      letter-spacing: 0.18em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.04em;
       color: var(--amber);
      
       font-variant-numeric: tabular-nums;
@@ -3874,12 +3901,12 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     .nav-pad button.held { border-color: var(--amber); color: var(--amber); }
     .nav-left  { grid-area: l; } .nav-fwd { grid-area: f; }
     .nav-right { grid-area: r; } .nav-back { grid-area: b; }
-    #nav-left  { grid-area: l; font-size: 15px; }
-    #nav-right { grid-area: r; font-size: 15px; }
+    #nav-left  { grid-area: l; font-size: var(--t-body); }
+    #nav-right { grid-area: r; font-size: var(--t-body); }
     #nav-fwd   { grid-area: f; }
-    #nav-back  { grid-area: b; font-size: 9px; }
+    #nav-back  { grid-area: b; font-size: var(--t-micro); }
     .nav-fwd-label {
-      font-size: 7px; letter-spacing: 0.16em; color: var(--dim);
+      font-size: var(--t-micro); letter-spacing: 0; color: var(--dim);
     }
     #nav-fwd.held .nav-fwd-label { color: var(--amber); }
     /* Out of the way of the sky/ground affordances on short screens. */
@@ -3988,7 +4015,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
 
     /* Time-of-day / weather state, same treatment as the build stamp. */
     .hud-phase {
-      font-size: 9px; letter-spacing: 0.18em;
+      font-size: var(--t-micro); letter-spacing: 0.04em;
       color: var(--dim);
     }
 
@@ -4111,8 +4138,9 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     :where(body[data-view="room"]) .overlay .meta.in,
     :where(body[data-view="room"]) .lang.in { opacity: 1; }
     @media (max-width: 640px) {
-      /* Sunrise and sunset ran 7px off a 390px screen. */
-      .solar-route { letter-spacing: 0; gap: 8px; }
+      /* Sunrise and sunset ran off a 390px screen; they stack instead. */
+      .solar-route { letter-spacing: 0; gap: 2px; flex-direction: column; align-items: flex-start; }
+      .compass-chip { letter-spacing: 0.06em; padding-top: 7px; padding-bottom: 7px; }
     }
 
     /* ── One HUD at a time ────────────────────────────────────────
@@ -4234,11 +4262,11 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .sky-lore.in { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
     .sky-lore .lore-star {
-      font-size: 11px; letter-spacing: 0.2em; color: var(--amber);
+      font-size: var(--t-micro); letter-spacing: 0.2em; color: var(--amber);
       margin-bottom: 4px;
     }
     .sky-lore .lore-fig {
-      font-size: 9px; letter-spacing: 0.28em; text-transform: uppercase;
+      font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase;
       color: rgba(230, 237, 243, 0.5);
       margin: 12px 0 6px;
     }
@@ -4246,7 +4274,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     .sky-lore .lore-see,
     .sky-lore .lore-story,
     .sky-lore .lore-fact {
-      font-size: 13px; line-height: 1.6;
+      font-size: var(--t-body); line-height: 1.6;
       color: rgba(230, 237, 243, 0.9);
       margin-bottom: 7px;
     }
@@ -4256,7 +4284,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     @media (max-width: 640px) {
       .sky-lore { bottom: 118px; max-height: 34vh; padding: 12px 14px; }
       .sky-lore .lore-note, .sky-lore .lore-see,
-      .sky-lore .lore-story, .sky-lore .lore-fact { font-size: 12px; }
+      .sky-lore .lore-story, .sky-lore .lore-fact { font-size: var(--t-body); }
     }
 
     /* ── THE GLANCE ───────────────────────────────────────────────
@@ -4307,15 +4335,15 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .os-health-lbl {
       flex: 1 1 auto;
-      font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+      font-size: var(--t-body); letter-spacing: 0.05em; text-transform: uppercase;
       font-variant-numeric: tabular-nums;
       color: var(--dim);
     }
     .os-health[data-state="bad"] .os-health-lbl { color: var(--amber); }
-    .os-health-more { flex: 0 0 auto; color: var(--dim); font-size: 14px; }
+    .os-health-more { flex: 0 0 auto; color: var(--dim); font-size: var(--t-body); }
 
     /* Pipeline stations: present, named, and visibly not measurable. */
-    .fleet-stn[data-state="pipeline"] { cursor: default; opacity: 0.55; }
+    .fleet-stn[data-state="pipeline"] { cursor: default; opacity: 0.88; }
     .fleet-stn[data-state="pipeline"] .fleet-dot {
       background: transparent;
       border: 1px dashed var(--dim);
@@ -4348,8 +4376,8 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       padding: 11px 14px;
       background: rgba(10, 14, 20, 0.55);
       border-color: var(--line);
-      font-size: 9px;
-      letter-spacing: 0.24em;
+      font-size: var(--t-micro);
+      letter-spacing: 0.09em;
       white-space: nowrap;           /* never clip the label again */
       z-index: 59;
     }
@@ -4373,8 +4401,8 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       margin-left: 2px;
       padding: 1px 5px;
       border: 1px solid var(--line);
-      font-size: 8px;
-      letter-spacing: 0.12em;
+      font-size: var(--t-micro);
+      letter-spacing: 0;
       opacity: 0.7;
     }
     @media (hover: hover) and (pointer: fine) {
@@ -4425,7 +4453,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
         padding: 0;
         justify-content: center;
         border-radius: 50%;            /* a true circle — allowed */
-        font-size: 14px;
+        font-size: var(--t-body);
       }
       body[data-nogyro="1"][data-view="room"] .sky-hint    { bottom: 224px; }
       body[data-nogyro="1"][data-view="room"] .ground-hint { bottom: 166px; }
@@ -4486,7 +4514,7 @@ h2.plan-section-label,
 }
 .sun-title {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.26em;
   color: var(--fg);
@@ -4495,8 +4523,8 @@ h2.plan-section-label,
 .sun-place {
   margin: 0;
   flex-basis: 100%;
-  font-size: 9px;
-  letter-spacing: 0.14em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.01em;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -4508,7 +4536,7 @@ h2.plan-section-label,
   background: none;
   color: var(--dim);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--t-body);
   line-height: 1;
   padding: 2px 4px;
   cursor: pointer;
@@ -4530,9 +4558,9 @@ h2.plan-section-label,
 }
 .sun-figure figcaption {
   margin-top: 6px;
-  font-size: 9px;
+  font-size: var(--t-micro);
   line-height: 1.5;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   color: var(--dim);
 }
 
@@ -4552,7 +4580,7 @@ h2.plan-section-label,
   gap: 2px;
 }
 .sun-clock span {
-  font-size: 26px;
+  font-size: var(--t-title);
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--fg);
@@ -4560,27 +4588,27 @@ h2.plan-section-label,
   line-height: 1;
 }
 .sun-clock small {
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.04em;
   color: var(--dim);
 }
 .sun-facts {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, auto);
 }
 .sun-facts > div {
-  padding-left: 8px;
+  padding: 0 6px;
   border-left: 1px solid var(--line);
 }
 .sun-facts dt {
-  font-size: 8px;
-  letter-spacing: 0.2em;
+  font-size: var(--t-micro);
+  letter-spacing: 0;
   color: var(--dim);
 }
 .sun-facts dd {
   margin: 3px 0 0;
-  font-size: 12px;
+  font-size: var(--t-body);
   color: var(--fg);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -4596,8 +4624,8 @@ h2.plan-section-label,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.05em;
   color: var(--dim);
 }
 .sun-field input {
@@ -4606,8 +4634,8 @@ h2.plan-section-label,
   border: 1px solid var(--line);
   color: var(--fg);
   font: inherit;
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.02em;
   padding: 4px 6px;
   color-scheme: dark;
 }
@@ -4617,8 +4645,8 @@ h2.plan-section-label,
   border: 1px solid var(--line);
   color: var(--fg);
   font: inherit;
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  font-size: var(--t-micro);
+  letter-spacing: 0.05em;
   padding: 5px 9px;
   cursor: pointer;
 }
@@ -4659,7 +4687,7 @@ h2.plan-section-label,
 @media (max-width: 640px) {
   .sun-chip { top: calc(202px + var(--sat)); }
   .sun-readings { grid-template-columns: 1fr; gap: 8px; }
-  .sun-clock span { font-size: 30px; }
+  .sun-clock span { font-size: var(--t-display); }
 }
 
 /* ════════════════════════════════════════════════════════
@@ -4670,11 +4698,11 @@ h2.plan-section-label,
   display: flex; align-items: center; gap: .65rem;
   min-height: 2.75rem; padding: .5rem .75rem;
   background: transparent; border: 1px solid var(--line); color: var(--fg);
-  font: inherit; font-size: 13px; cursor: pointer;
+  font: inherit; font-size: var(--t-body); cursor: pointer;
 }
-.smaciti-key [lang="th"] { font-family: 'IBM Plex Sans Thai', sans-serif; font-weight: 500; font-size: 16px; letter-spacing: 0; }
+.smaciti-key [lang="th"] { font-family: 'IBM Plex Sans Thai', sans-serif; font-weight: 500; font-size: var(--t-body); letter-spacing: 0; }
 .smaciti-key .g, .smaciti-key .s { color: var(--amber); }
-.smaciti-key .s { font-size: 11px; letter-spacing: .12em; }
+.smaciti-key .s { font-size: var(--t-micro); letter-spacing: .12em; }
 .smaciti-key:hover { color: var(--amber); }
 
 .smaciti {
@@ -4715,14 +4743,14 @@ h2.plan-section-label,
 .smaciti-stage.open.still .smaciti-words { opacity: 0; transition: opacity 1800ms ease-out; }
 .smaciti-stage.still { cursor: none; }
 .smaciti h2 { margin: 0 0 10px; font: 500 32px/1.5 'IBM Plex Sans Thai', sans-serif; letter-spacing: 0; }
-.smaciti p { margin: 0; max-width: 56ch; font-size: 14px; line-height: 1.6; letter-spacing: 0; overflow-wrap: anywhere; }
-.smaciti .smaciti-credit { margin-top: 12px; max-width: none; font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', monospace; font-size: 11px; color: rgba(245, 245, 240, .82); }
+.smaciti p { margin: 0; max-width: 56ch; font-size: var(--t-body); line-height: 1.6; letter-spacing: 0; overflow-wrap: anywhere; }
+.smaciti .smaciti-credit { margin-top: 12px; max-width: none; font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', monospace; font-size: var(--t-micro); color: rgba(245, 245, 240, .82); }
 .smaciti[lang="th"] p:not(.smaciti-credit), .smaciti[lang="th"] button { font-family: 'IBM Plex Sans Thai', sans-serif; }
 .smaciti[lang="zh-Hans"] p:not(.smaciti-credit), .smaciti[lang="zh-Hans"] button { font-family: 'Noto Sans SC', sans-serif; }
 .smaciti-back {
   margin-top: 16px; min-height: 44px; padding: 0 16px;
   background: transparent; color: #f5f5f0; border: 1px solid rgba(245, 245, 240, .7);
-  font: inherit; font-size: 14px; letter-spacing: 0; cursor: pointer;
+  font: inherit; font-size: var(--t-body); letter-spacing: 0; cursor: pointer;
 }
 .smaciti-back:hover, .smaciti-back:focus-visible { color: #f59e0b; border-color: #f59e0b; }
 @media (prefers-reduced-motion: reduce) {
@@ -4737,3 +4765,6 @@ body[data-rest="1"][data-view="room"] > :not(#canvas-root, dialog, script) {
 }
 body[data-rest="1"] { cursor: none; }
 body[data-rest] > :not(#canvas-root, dialog, script), body[data-rest] > :not(#canvas-root, dialog, script) * { pointer-events: none !important; }
+
+/* iOS zooms the page when a field under 16px takes focus. */
+@media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
