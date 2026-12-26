@@ -17,6 +17,7 @@
 
 import { t, setLang, I18N, LANG, setTheme, CURRENT_THEME, CITIES, PROJECTS, OK_CODE } from './common.js';
 import { openUrlModal } from './desk-actions.js';
+import { readMarkets, marketFigure, daylightPath, inDaylight, when } from './desk-read.js';
 import { IOC, IOC_CAPTURED, IOC_COUNT } from './ioc.js';
 import './desk-signals.js';
 import './focus-ui.js';
@@ -128,14 +129,20 @@ function _renderPlanBody() {
   labelWithCount('[data-i18n="plan_projects"]', 'plan_projects', PROJECTS.length);
   labelWithCount('[data-i18n="plan_world"]',    'plan_world',    CITIES.length);
 
-  // Projects → tap target grid
-  planProjEl.innerHTML = PROJECTS.map(p => `
-    <button class="plan-cell" data-code="${p.code}" aria-label="Open ${p.code} · ${p.title}">
-      <span class="dot"></span>
-      <span class="code">${p.code}</span>
-      <span class="title">${p.title}</span>
-    </button>
-  `).join('');
+  // Projects by what they are for. Eighty-two equal cells in the order they
+  // were built had no way in; six names do. A phone opens one at a time.
+  const wide = matchMedia('(min-width: 720px)').matches;
+  const opened = new Set([...planProjEl.querySelectorAll('details[open]')].map(d => d.dataset.kind));
+  const first = !planProjEl.children.length;
+  planProjEl.innerHTML = ['city', 'world', 'work', 'words', 'tools', 'play'].map(kind => {
+    const list = PROJECTS.filter(p => p.kind === kind);
+    return `<details class="plan-kind" data-kind="${kind}"${(first ? wide : opened.has(kind)) ? ' open' : ''}>
+      <summary><span>${t('kind_' + kind)}</span><span class="n">${list.length}</span></summary>
+      ${list.map(p => `<button class="plan-cell" data-code="${p.code}">
+        <span class="code">${p.code}</span><span class="title">${p.title}</span><span class="state"></span>
+      </button>`).join('')}
+    </details>`;
+  }).join('');
   planProjEl.querySelectorAll('.plan-cell').forEach(btn => {
     btn.addEventListener('click', () => {
       const p = PROJECTS.find(x => x.code === btn.dataset.code);
@@ -169,6 +176,7 @@ function _renderPlanBody() {
   paintPlanStatus(window.__lastStatusData || null);
 }
 
+let litAt = 0;
 export function tickPlanClock() { try { _tickPlanClockBody(); } catch (_) {} }
 // Intl.DateTimeFormat is expensive to construct; the clock built three
 // of them every second, forever. Build each shape once — at the top of
@@ -189,6 +197,7 @@ function _tickPlanClockBody() {
   const dfmt = PLAN_DATE_FMT.format(now).toUpperCase();
   if (planTimeEl) planTimeEl.textContent = fmt;
   if (planDateEl) planDateEl.textContent = `${dfmt} · BANGKOK · GMT+7`;
+  if (now - litAt > 60_000) paintDaylight(now);
   // World map labeled cities — refresh local time text below each
   // labeled dot once a minute (the SVG label text content swap is
   // cheap, runs every tick).
@@ -208,97 +217,29 @@ setInterval(() => { if (!document.hidden) tickPlanClock(); }, 1000);
 export function paintBrief() {
   try {
     const b = window.__brief || {};
-    if (b.fx) {
-      const fx = b.fx;
-      const fxV = document.getElementById('brief-fx-val');
-      const fxS = document.getElementById('brief-fx-sub');
-      if (fxV) fxV.textContent = fx.thb;
-      if (fxS) fxS.textContent = `sgd ${fx.sgdThb || '—'}`;
-      const sgV = document.getElementById('brief-sgd-val');
-      const sgS = document.getElementById('brief-sgd-sub');
-      if (sgV) sgV.textContent = fx.sgdThb || '—';
-      if (sgS) sgS.textContent = `eur ${fx.eurThb} · gbp ${fx.gbpThb}`;
-    }
-    const c = b.crypto && b.crypto.btc;
-    if (c) {
-      const v = document.getElementById('brief-btc-val');
-      const s = document.getElementById('brief-btc-sub');
-      if (v) v.textContent = c.usd >= 1000
-        ? c.usd.toLocaleString('en-US', { maximumFractionDigits: 0 })
-        : c.usd.toFixed(2);
-      if (s) {
-        const up = c.change >= 0;
-        s.innerHTML = `<span class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(c.change).toFixed(2)} %</span>`;
-      }
-    }
-    if (b.set) {
-      const v = document.getElementById('brief-set-val');
-      const s = document.getElementById('brief-set-sub');
-      if (v) v.textContent = b.set.price.toLocaleString('en-US', { maximumFractionDigits: 2 });
-      if (s) {
-        const up = b.set.change >= 0;
-        s.innerHTML = `<span class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(b.set.change).toFixed(2)} %</span>`;
-      }
-    }
+    const m = readMarkets(b.quotes, LANG);
+    const put = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    if (m.rows.length) document.getElementById('mk').innerHTML = marketFigure(m, LANG);
+    // The fold says what is inside it, so a closed board still answers.
+    put('os-signals-says', [m.line, b.wx && `${b.wx.temp} °C`].filter(Boolean).join(' · '));
+    if (b.fx?.eurThb) put('fx-note', `EUR/THB ${b.fx.eurThb} · GBP/THB ${b.fx.gbpThb} · JPY 100 ${b.fx.jpyPer100}`);
+    document.getElementById('wx-now').hidden = !b.wx;     // no reading, no big dash
     if (b.wx) {
-      const w = b.wx;
-      const v = document.getElementById('brief-wx-temp');
-      const s = document.getElementById('brief-wx-sub');
-      if (v) v.textContent = `${w.temp} °C`;
-      if (s) s.textContent = `${w.desc} · humidity ${w.humidity} % · wind ${w.wind} km/h`;
+      put('brief-wx-temp', `${b.wx.temp} °C`);
+      put('brief-wx-sub', `Bangkok · ${t('wx_' + b.wx.desc)} · ${t('wx_humidity')} ${b.wx.humidity}% · ${t('wx_wind')} ${b.wx.wind} km/h`);
     }
-    // Stock market cells — Dow, NASDAQ, NVDA, TSLA, GOOGL
-    if (b.stocks) {
-      const fmtStock = (key, valId, subId) => {
-        const s = b.stocks[key];
-        if (!s) return;
-        const v = document.getElementById(valId);
-        const sub = document.getElementById(subId);
-        const price = s.price >= 1000
-          ? s.price.toLocaleString('en-US', { maximumFractionDigits: 0 })
-          : s.price.toFixed(2);
-        if (v) v.textContent = price;
-        if (sub) {
-          const up = s.change >= 0;
-          sub.innerHTML = `<span class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(s.change).toFixed(2)} %</span>`;
-        }
-      };
-      fmtStock('dji',    'brief-dji-val',    'brief-dji-sub');
-      fmtStock('nasdaq', 'brief-nasdaq-val',  'brief-nasdaq-sub');
-      fmtStock('nvda',   'brief-nvda-val',    'brief-nvda-sub');
-      fmtStock('tsla',   'brief-tsla-val',    'brief-tsla-sub');
-      fmtStock('googl',  'brief-googl-val',   'brief-googl-sub');
-      fmtStock('gold',   'brief-gold-val',    'brief-gold-sub');
-      fmtStock('brent',  'brief-brent-val',   'brief-brent-sub');
-      fmtStock('ptt',    'brief-ptt-val',     'brief-ptt-sub');
-    }
-    if (b.aqi || b.pm25) {
-      const a = b.aqi || {};
-      const v = document.getElementById('brief-aqi-val');
-      const s = document.getElementById('brief-aqi-sub');
-      const cell = document.getElementById('brief-aqi-cell');
-      if (v) v.textContent = a.aqi ?? '—';
-      if (s) {
-        const bkk = b.pm25?.bkk ?? a.pm25;
-        const phuket = b.pm25?.phuket;
-        s.textContent = [
-          a.aqi != null ? `US AQI · ${a.level} · Open-Meteo` : '',
-          Number.isFinite(bkk) ? `BKK PM2.5 ${bkk.toFixed(1)} µg/m³ · ${b.pm25?.bkk != null ? 'GISTDA' : 'Open-Meteo'}` : '',
-          Number.isFinite(phuket) ? `Phuket PM2.5 ${phuket.toFixed(1)} µg/m³ · GISTDA` : '',
-        ].filter(Boolean).join(' · ') || '—';
-      }
-      // Colour-code the AQI value by level — uses CSS custom property
-      // so it respects light/dark theme automatically.
-      if (v && cell) {
-        const color = a.aqi == null ? ''
-          : a.aqi <= 50  ? 'var(--fg)'           // good — neutral
-          : a.aqi <= 100 ? 'var(--amber)'         // moderate — amber
-          : a.aqi <= 150 ? 'var(--amber)'         // sensitive
-          : '#c44';                               // unhealthy+
-        v.style.color = color;
-        if (a.aqi > 150) cell.style.borderColor = 'rgba(204,68,68,0.4)';
-        else cell.style.borderColor = '';
-      }
+    // Two readings against the two lines they are judged by. The US index
+    // is a different measurement and stays in words.
+    const pm = b.pm25 || {};
+    const air = [['Bangkok', pm.bkk ?? b.aqi?.pm25, pm.bkk != null ? 'GISTDA' : 'Open-Meteo'], ['Phuket', pm.phuket, 'GISTDA']]
+      .filter(([, v]) => Number.isFinite(v));
+    const top = Math.max(50, ...air.map(([, v]) => v));
+    const el = document.getElementById('air');
+    if (el && air.length) {
+      el.innerHTML = air.map(([place, v, src]) => `<div class="air-row"><span>${place}</span>
+        <span class="air-track"><i style="width:${(v / top * 100).toFixed(1)}%"${v > 37.5 ? ' data-over' : ''}></i><b style="left:${15 / top * 100}%"></b><b style="left:${37.5 / top * 100}%"></b></span>
+        <span class="air-val">${v.toFixed(1)}</span><small>${src}</small></div>`).join('')
+        + (b.aqi?.aqi != null ? `<p class="air-note">US AQI ${b.aqi.aqi} · ${b.aqi.level} · Open-Meteo</p>` : '');
     }
   } catch (_) {}
 }
@@ -314,7 +255,10 @@ export function paintCouncil() {
       document.getElementById('council-meta').textContent = 'checking';
       return;
     }
-    const s = data.status || 'unknown';
+    // A checker that stopped in June cannot say the council is down today.
+    const heard = Date.parse(data.ts);
+    const silent = !Number.isFinite(heard) || Date.now() - heard > 48 * 3600_000;
+    const s = silent ? 'unknown' : data.status || 'unknown';
     row.dataset.status = s;
     const statusEl = document.getElementById('council-status');
     const metaEl = document.getElementById('council-meta');
@@ -322,8 +266,10 @@ export function paintCouncil() {
       s === 'healthy'  ? 'HEALTHY' :
       s === 'degraded' ? `DEGRADED · ${data.count}` :
       s === 'down'     ? `DOWN · ${data.count} STRIKES` :
-                         '—';
-    if (data.ts) {
+                         '';
+    if (silent) {
+      metaEl.textContent = Number.isFinite(heard) ? `${t('council_silent')} ${when(heard, LANG, false)}` : '—';
+    } else if (data.ts) {
       const age = Math.max(0, Math.floor((Date.now() - new Date(data.ts).getTime()) / 60000));
       const ago = age < 1 ? 'just now'
                 : age < 60 ? age + 'm ago'
@@ -375,11 +321,11 @@ export function renderWorldMap() {
   const labeled = ['Bangkok','London','Tokyo','New York','Sydney','Honiara','Shanghai','Dubai'];
   const offsets = {
     // name → { dx, dy, anchor }   in viewBox units
-    'Bangkok':  { dx:  3, dy:  2, anchor: 'start' },     // east-down so it doesn't crash into Shanghai
+    'Bangkok':  { dx: -4, dy:  0, anchor: 'end' },       // west, over open sea: Manila's dot sat in the middle of the name
     'London':   { dx:  0, dy: -14, anchor: 'middle' },    // straight up at GMT
     'Tokyo':    { dx:  3, dy: -4, anchor: 'start' },     // up-east
     'Shanghai': { dx: -3, dy: -4, anchor: 'end' },       // up-west of dot
-    'New York': { dx:  3, dy: -4, anchor: 'start' },     // up-east
+    'New York': { dx:  4, dy:  7, anchor: 'start' },     // below-east: Boston sat on the N
     'Sydney':   { dx: -3, dy:  9, anchor: 'end' },       // below-west: east runs off the map
     'Honiara':  { dx: -3, dy:  9, anchor: 'end' },       // below-west
     'Dubai':    { dx: -3, dy: -4, anchor: 'end' },       // up-west
@@ -404,9 +350,11 @@ export function renderWorldMap() {
 
   // Bottom strip — Braun homage caption
   const homage = `<text class="tz-label gmt" x="-178" y="83" text-anchor="start">GMT · WELTZEIT</text>
-                  <text class="tz-label" x="178" y="83" text-anchor="end">15° per hour</text>`;
+                  <text class="tz-label lit-count" x="178" y="83" text-anchor="end"></text>`;
 
-  svg.innerHTML = guides + meridians.join('') + hourLabels.join('') + dotSvg + homage;
+  svg.innerHTML = '<path class="lit"/><circle class="sun" r="3.2"/>' + guides + meridians.join('') + hourLabels.join('') + dotSvg + homage;
+
+  paintDaylight(new Date());
 
   svg.querySelectorAll('.city-grp').forEach(g => {
     g.style.cursor = 'pointer';
@@ -415,6 +363,26 @@ export function renderWorldMap() {
       if (c) document.dispatchEvent(new CustomEvent('desk:open', { detail: { kind: 'city', city: c } }));
     });
   });
+}
+
+// Where the sun is now. The hours say what time it is there; the light says
+// whether to call.
+function paintDaylight(now) {
+  const svg = document.getElementById('plan-worldmap');
+  const lit = svg?.querySelector('.lit');
+  if (!lit) return;
+  litAt = +now;
+  const day = daylightPath(now);
+  lit.setAttribute('d', day.d);
+  svg.querySelector('.sun').setAttribute('cx', day.lon.toFixed(1));
+  svg.querySelector('.sun').setAttribute('cy', (-day.lat).toFixed(1));
+  let n = 0;
+  svg.querySelectorAll('.city-grp').forEach(g => {
+    const up = inDaylight(CITIES.find(c => c.name === g.dataset.name), now);
+    g.classList.toggle('night', !up);
+    n += up;
+  });
+  svg.querySelector('.lit-count').textContent = `${t('daylight_in')} ${n}/${CITIES.length}`;
 }
 
 export function paintPlanStatus(data) { try { _paintPlanStatusBody(data); } catch (_) {} }
@@ -445,6 +413,7 @@ function _paintPlanStatusBody(data) {
     total++;
     const ok = OK_CODE(entry.code);
     cell.dataset.status = ok ? 'ok' : 'fail';
+    cell.querySelector('.state').textContent = ok ? '' : t('state_down');
     if (ok) okCount++;
   });
   // The summary line and the 30-day uptime belong to the fleet console —
@@ -491,6 +460,9 @@ function paintLanguage() {
     btn.setAttribute('aria-pressed', String(active));
   });
   renderPlan();
+  paintBrief();
+  paintDaylight(new Date());
+  document.dispatchEvent(new Event('desk:language'));
 }
 for (const button of document.querySelectorAll('#lang button[data-l], #plan-lang button[data-l]')) {
   button.addEventListener('click', () => {

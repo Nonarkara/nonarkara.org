@@ -6,7 +6,7 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-12-26-v4.76';
+const CACHE_VERSION = 'non-2026-12-27-v4.77';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -14,6 +14,7 @@ const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const CODE = new Set([
   '/', '/index.html', '/mixedtape',
   '/styles.css', '/app.js', '/boot.js', '/desk.js', '/agenda.js', '/agenda-model.js', '/common.js', '/discover.js', '/sky.js', '/ground.js',
+  '/desk-read.js',                     // what the desk's numbers say
   '/desk-signals.js',                  // public desk signals, not their live response
   '/focus-session.js',                 // local deadline/phase state
   '/focus-ui.js',                      // the desk's standalone Focus controls
@@ -67,6 +68,7 @@ const SHELL = [
   '/fonts.js',
   '/boot.js',                       // the theme and the view, before the first paint
   '/desk.js',                       // the NON OS as a document — no 3D code
+  '/desk-read.js', '/astronomy.js',  // the desk's readings, and where the sun is
   '/desk-signals.js',               // host summary and offline states
   '/focus-session.js',              // Focus also works from the offline shell
   '/focus-ui.js',                   // the offline shell must wire Focus
@@ -123,7 +125,6 @@ const ROOM_SHELL = [
   '/fallingwater.js',               // Bear Run, 1935
   '/walk.js',                       // first-person movement
   '/daylight.js',                   // sun, weather, rain
-  '/astronomy.js',                  // one clock for sun, moon, rise and set
   '/world.js',                      // procedural mountain horizon
   '/poems.js',                      // the wall, one day at a time
   '/starlore.js',                   // what the constellations mean

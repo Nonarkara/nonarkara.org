@@ -24,6 +24,7 @@ import { drawSideFeed } from './side-cam.js';
 import { conditionFor } from './vision.js';
 import { rng } from './rng.js';
 import { IOC, IOC_COUNT } from './ioc.js';
+import { stationCode, readFleet, healthLine, fleetSentence, fleetFigure, lasted, when } from './desk-read.js';
 import { Crt } from './crt.js';
 import { buildArcade, KIOSKS, colliderBoxes as kioskColliders } from './arcade.js';
 import { buildBalls, crossedGoal, throughHoop } from './balls.js';
@@ -611,7 +612,11 @@ const HAS_ROOM = (() => {
 //                  palette's, had been throwing since the desk moved out.
 // 4.76 (2026-12-26) the door's two lines fit a small phone, so the sign stops
 //                  growing over the room.
-const NON_VERSION = '4.76';
+// 4.77 (2026-12-27) the desk says what its numbers mean: which system is down
+//                  and for how long, which fell together, what moved most,
+//                  where it is day. Projects have six names instead of 82
+//                  equal cells. Amber stops meaning "fine".
+const NON_VERSION = '4.77';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -2558,7 +2563,7 @@ async function fetchFX() {
     setTickerText(tckrFx,
       `USD/THB ${thb}   ▪   SGD/THB ${sgdThb}   ▪   EUR/THB ${eurThb}   ▪   GBP/THB ${gbpThb}   ▪   JPY/THB ${jpyPer100} per 100   ▪   FX rates  ${ts} BKK   ▪   `
     );
-    window.__brief.fx = { thb, sgdThb, eurThb, gbpThb, jpyPer100, ts };
+    window.__brief.fx = { eurThb, gbpThb, jpyPer100, ts, thb, sgdThb, ...window.__brief.live };
     if (window.paintBrief) window.paintBrief();
   } catch (_) {}
 }
@@ -2585,7 +2590,8 @@ async function fetchDailyBrief() {
     if (d.usdthb?.price) {
       const thb = d.usdthb.price.toFixed(2);
       const sgdThb = d.sgdthb?.price?.toFixed(2) ?? '—';
-      window.__brief.fx = { thb, sgdThb };
+      window.__brief.live = { thb, sgdThb };
+      window.__brief.fx = { ...window.__brief.fx, thb, sgdThb };
       // update ticker too
       setTickerText(tckrFx,
         `USD/THB ${thb}   ▪   SGD/THB ${sgdThb}   ▪   FX live   ▪   `
@@ -2595,12 +2601,8 @@ async function fetchDailyBrief() {
     // SET
     if (d.set?.price) window.__brief.set = { price: d.set.price, change: d.set.change ?? 0 };
 
-    // Stocks + commodities
-    const stocks = {};
-    ['dji','nasdaq','nvda','tsla','googl','gold','brent','ptt'].forEach(k => {
-      if (d[k]?.price != null) stocks[k] = { price: d[k].price, change: d[k].change ?? 0 };
-    });
-    if (Object.keys(stocks).length) window.__brief.stocks = stocks;
+    // The desk's market board reads the payload as it came.
+    window.__brief.quotes = d;
 
     // A particulate concentration and a US AQI are different measurements.
     // Keep independent provenance regardless of which request resolves first.
@@ -3643,7 +3645,7 @@ async function refreshStatus() {
       grp.userData.dotMat.color.setHex(0x666666); // unknown grey
       return;
     }
-    const ok = entry.code === 200 || entry.code === 301 || entry.code === 302;
+    const ok = OK_CODE(entry.code);      // 307 is a login page answering, not a fault
     grp.userData.dotMat.color.setHex(ok ? 0x33ff66 : 0xff3344);
   });
   // Feed the operations panel
@@ -6240,19 +6242,9 @@ setInterval(() => { if (!document.hidden) paintTiles(); }, 30_000);
 // ════════════════════════════════════════════════════════
 
 const FLEET_API = 'https://api.nonarkara.org';
-let FLEET_EXTRA = null;   // { uptime, incidents, history }
+let FLEET_EXTRA = null;   // { uptime, incidents }
+const FLEET_HISTORY = {};  // domain → its last 24 h, once opened
 let FLEET_OPEN = null;    // domain whose detail strip is expanded
-
-// Station code from a domain: the part that identifies it to a human.
-//   phuket-dashboard.nonarkara.org/war-room -> WAR-ROOM
-//   bangkok-ioc.pages.dev                   -> BANGKOK-IOC
-//   nonarkara.org                           -> ORG
-function stationCode(d) {
-  const path = d.split('/')[1];
-  if (path) return path.toUpperCase();
-  if (d === 'nonarkara.org') return 'ORG';
-  return d.replace(/\.nonarkara\.org$/, '').replace(/\.(pages|fly)\.dev$/, '').toUpperCase();
-}
 
 // Lines are derived, not listed: a second hardcoded list of domains is a
 // second thing to forget to update.
@@ -6307,10 +6299,7 @@ function _paintFleetBody(data) {
   `).join('');
 
   host.querySelectorAll('.fleet-stn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      FLEET_OPEN = FLEET_OPEN === btn.dataset.dom ? null : btn.dataset.dom;
-      paintFleetDetail(data);
-    });
+    if (btn.dataset.dom) btn.addEventListener('click', () => openStation(btn.dataset.dom));
   });
 
   // Summary counts ACTIVE only — a parked station is not a failure.
@@ -6325,10 +6314,35 @@ function _paintFleetBody(data) {
     sum.classList.add('flash');
   }
 
-  paintHealthGlance(active.length, up, (data.pipeline || []).length);
+  const read = readFleet({ ...data, ...FLEET_EXTRA });
+  paintHealthGlance(read, (data.pipeline || []).length);
+  document.getElementById('fleet-says').textContent = fleetSentence(read, LANG);
+  const figure = document.getElementById('fleet-figure');
+  figure.innerHTML = fleetFigure(read, LANG);
+  figure.querySelectorAll('.fr-row').forEach(b => b.addEventListener('click', () => openStation(b.dataset.dom)));
   paintFleetDetail(data);
-  paintIncidents();
+  paintIncidents(read);
   fitFleetColumns();
+}
+
+// A day of pings for one station, asked for when that station is opened. The
+// desk used to fetch all seventy-four, 300 KB every five minutes, for this line.
+async function openStation(dom) {
+  FLEET_OPEN = FLEET_OPEN === dom ? null : dom;
+  paintFleetDetail(window.__lastStatusData);
+  if (!FLEET_OPEN) return;
+  document.getElementById('fleet-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  try {
+    const h = await fetch(`${FLEET_API}/history?domain=${encodeURIComponent(dom)}`).then(r => r.json());
+    FLEET_HISTORY[dom] = h.history[dom];
+    if (FLEET_OPEN === dom) paintFleetDetail(window.__lastStatusData);
+  } catch (_) { /* offline: the percentages still stand */ }
+}
+document.addEventListener('desk:language', () => { if (window.__lastStatusData) paintPlanStatusInRoom(window.__lastStatusData); });
+{
+  const board = document.getElementById('fleet-board');
+  board.open = matchMedia('(min-width: 720px)').matches;
+  board.addEventListener('toggle', fitFleetColumns);   // a closed board has no width to fit
 }
 
 // ── Fleet board geometry ───────────────────────────────────────
@@ -6357,9 +6371,9 @@ function fleetColumns(n, w) {
     const left = n % c;
     if (left === 1) continue;                     // one stop alone on the last row
     const fill = left === 0 ? 1 : left / c;
-    if (!best || fill > best.fill) best = { cols: c, slot: '1fr', fill };
+    if (!best || fill > best.fill) best = { cols: c, slot: 'minmax(0, 1fr)', fill };
   }
-  return best || { cols: cMax, slot: '1fr' };
+  return best || { cols: cMax, slot: 'minmax(0, 1fr)' };
 }
 
 function fitFleetColumns() {
@@ -6394,7 +6408,8 @@ window.addEventListener('resize', () => {
  * one attention colour. A green dot is not competing for your eye —
  * it is telling you that you can stop looking.
  */
-function paintHealthGlance(total, up, pipelineCount) {
+function paintHealthGlance(read, pipelineCount) {
+  const { total, up } = read;
   const el = document.getElementById('os-health');
   if (!el) return;
   const down = total - up;
@@ -6402,7 +6417,7 @@ function paintHealthGlance(total, up, pipelineCount) {
   el.dataset.state = ok ? 'ok' : 'bad';
   const label = ok
     ? `${total} ${t('health_systems')} · ${t('health_allgood')}`
-    : `${down} ${down === 1 ? t('health_problem') : t('health_problems')} · ${up}/${total}`;
+    : `${healthLine(read, LANG)} · ${up}/${total}`;
   const pipe = pipelineCount ? ` · ${pipelineCount} ${t('health_pipeline')}` : '';
   const next = label + pipe;
   if (el.querySelector('.os-health-lbl').textContent !== next) {
@@ -6420,7 +6435,7 @@ function paintFleetDetail(data) {
   const d = FLEET_OPEN;
   const v = data?.sites?.[d];
   const u = FLEET_EXTRA?.uptime?.[d];
-  const hist = FLEET_EXTRA?.history?.[d] || [];
+  const hist = FLEET_HISTORY[d] || [];
   const pct = n => (n == null ? '—' : `${n}%`);
   const inc = (FLEET_EXTRA?.incidents || []).find(i => i.domain === d);
 
@@ -6437,7 +6452,7 @@ function paintFleetDetail(data) {
     </div>
     ${sparkline(hist)}
     <div class="fleet-detail-note">${inc
-      ? `${t('fleet_last_incident')} ${new Date(inc.downAt).toISOString().slice(0, 16).replace('T', ' ')} · ${inc.upAt ? t('fleet_resolved') : t('fleet_ongoing')}`
+      ? `${t('fleet_last_incident')} ${when(Date.parse(inc.downAt), LANG)} · ${inc.upAt ? t('fleet_resolved') : t('fleet_ongoing')}`
       : t('fleet_no_incidents')}</div>
   `;
 }
@@ -6463,36 +6478,25 @@ function sparkline(hist) {
           <div class="fleet-spark-cap">24H · ${t('fleet_peak')} ${max} MS</div>`;
 }
 
-function paintIncidents() {
+function paintIncidents(read) {
   const el = document.getElementById('fleet-incidents');
   if (!el) return;
-  const list = (FLEET_EXTRA?.incidents || []).slice(0, 6);
-  if (!list.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `
-    <div class="fleet-inc-lbl">${t('fleet_incidents')}</div>
-    ${list.map(i => {
-      const mins = i.upAt
-        ? Math.max(1, Math.round((Date.parse(i.upAt) - Date.parse(i.downAt)) / 60000))
-        : null;
-      return `<div class="fleet-inc" data-open="${!i.upAt}">
-        <span class="d">${new Date(i.downAt).toISOString().slice(5, 16).replace('T', ' ')}</span>
-        <span class="n">${stationCode(i.domain)}</span>
-        <span class="c">${i.lastCode || '—'}</span>
-        <span class="t">${mins != null ? mins + 'm' : t('fleet_ongoing')}</span>
-      </div>`;
-    }).join('')}
-  `;
+  el.innerHTML = !read.events.length ? '' : `<div class="fleet-inc-lbl">${t('fleet_incidents')}</div>`
+    + read.events.slice(0, 6).map(e => `<div class="fleet-inc" data-open="${!e.to}">
+        <span class="d">${when(e.from, LANG)}</span>
+        <span class="n">${e.doms.map(stationCode).join(' · ')}</span>
+        <span class="t">${e.to ? lasted(e.to - e.from, LANG) : t('fleet_ongoing')}</span>
+      </div>`).join('');
 }
 
 // Uptime and incidents move on the scale of hours, not seconds.
 async function fetchFleetExtra() {
   try {
-    const [u, i, h] = await Promise.all([
+    const [u, i] = await Promise.all([
       fetch(`${FLEET_API}/uptime`).then(r => r.json()),
       fetch(`${FLEET_API}/incidents`).then(r => r.json()),
-      fetch(`${FLEET_API}/history`).then(r => r.json()),
     ]);
-    FLEET_EXTRA = { uptime: u.uptime, incidents: i.incidents, history: h.history };
+    FLEET_EXTRA = { uptime: u.uptime, incidents: i.incidents };
     const rib = document.getElementById('ribbon-uptime');
     if (rib && u.uptime) {
       const vals = Object.entries(u.uptime)
@@ -7194,7 +7198,7 @@ function _paintBriefScreenBody() {
   if (archive) {
     archive.innerHTML = BRIEF.episodes.slice(0, 7).map((e, i) => `
       <button class="brief-day${i === BRIEF.i ? ' on' : ''}" data-i="${i}">
-        ${new Date(e.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase()}
+        ${new Date(e.id.match(/\d{4}-\d\d-\d\d/)?.[0] || e.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase()}
       </button>`).join('');
     archive.querySelectorAll('.brief-day').forEach(b => b.addEventListener('click', () => {
       BRIEF.i = parseInt(b.dataset.i, 10);

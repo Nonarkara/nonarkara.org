@@ -62,6 +62,7 @@ try {
   await p.locator('#note-meta').getByText(/saved locally/).waitFor();
   await press('#note-close');
 
+  await p.locator('#plan-projects summary').first().click();   // six names on a phone; open one
   await p.locator('#plan-projects button').first().click();
   const target = await p.locator('#modal a.modal-visit').getAttribute('href');
   assert.match(target, /^https?:\/\//);

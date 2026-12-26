@@ -1327,8 +1327,16 @@
       font-size: 11.6px;
     }
     @media (min-width: 700px) { .plan-worldmap { font-size: 6.5px; } }
-    @media (min-width: 1000px) and (max-width: 1360px) { body[data-mode="host"] .plan-worldmap { font-size: 9px; } }
+    @media (min-width: 1000px) and (max-width: 1360px) { .plan-worldmap { font-size: 9px; } }
     /* The 24 timezone meridians — solid hairlines, the grid is the map */
+    /* The lit half of the world, and where the sun stands over it. */
+    .plan-worldmap .lit { fill: var(--fg); opacity: 0.13; }
+    body[data-theme="light"] .plan-worldmap .lit { fill: #ffffff; opacity: 1; }
+    .plan-worldmap .sun { fill: none; stroke: var(--fg); stroke-width: 0.6; }
+    .plan-worldmap .city-grp.night .city:not(.home) { opacity: 0.45; }
+    /* On a phone two neighbours' hours sit where the home city's name is. */
+    @media (max-width: 699px) { .plan-worldmap :is([data-name="Dubai"], [data-name="Shanghai"]) .city-time { display: none; } }
+    .plan-worldmap .lit-count { text-transform: uppercase; }
     .plan-worldmap .meridian {
       stroke: var(--line);
       stroke-width: 0.3;
@@ -1486,61 +1494,34 @@
        numerals (the room's display tier), tabular-nums, amber arrows
        for change direction. Sits between fleet status and the project
        grid because that's the order you scan in the morning. */
-    .plan-brief {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1px;
-      background: var(--line);
-      border: 1px solid var(--line);
-      margin-bottom: 22px;
+    /* One figure and one column beside it. The bars leave from the middle:
+       right is up, left is down, length is how far. Only the biggest move
+       is amber. */
+    .plan-brief { display: grid; gap: 24px 40px; margin: 12px 0 26px; }
+    .mk-row, .air-row, .fr-row, .fr-axis {
+      display: grid; align-items: center; column-gap: 12px;
+      font-size: var(--t-micro); font-variant-numeric: tabular-nums;
     }
-    .brief-cell {
-      background: var(--bg);
-      padding: 14px 14px 12px;
-      display: flex; flex-direction: column;
-      gap: 6px;
-    }
-    .brief-cell .lbl {
-      font-size: var(--t-micro); letter-spacing: 0.24em;
-      text-transform: uppercase; color: var(--dim);
-      font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-    }
-    .brief-cell .val {
-      font-size: var(--t-title); font-weight: 300;
-      letter-spacing: 0.02em;
-      color: var(--fg);
-      font-variant-numeric: tabular-nums;
-      font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      line-height: 1.05;
-    }
-    .brief-cell .sub {
-      font-size: var(--t-micro); letter-spacing: 0.09em;
-      color: var(--dim);
-      font-variant-numeric: tabular-nums;
-      font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-    }
-    .brief-cell .sub .up   { color: var(--amber); }
-    .brief-cell .sub .down { color: #c44; }
-    /* Weather cell spans the full row underneath.
-       It is a ROW — label, temperature, detail strip on one line — only when
-       that line actually fits: 156px of label + 113px of temperature +
-       342px of detail + the gaps needs 663px of cell, which is 731px of
-       viewport. Below 900px it stacks like its thirteen siblings, because
-       a row that breaks leaves the detail strip alone on the last line and
-       a lone line is an accident. */
-    .plan-brief .brief-wx { grid-column: 1 / -1; }
-    .plan-brief .brief-wx .val { font-size: var(--t-title); }
-    @media (min-width: 900px) {
-      .plan-brief .brief-wx {
-        flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 12px;
-      }
-    }
-    /* AQI spans full row too — it's Bangkok-context, like weather */
-    .plan-brief .brief-aqi { grid-column: 1 / -1; }
-    .plan-brief .brief-aqi .val { font-size: var(--t-title); transition: color 0.3s ease; }
-    @media (min-width: 480px) {
-      .plan-brief { grid-template-columns: 1fr 1fr 1fr 1fr; }
-    }
+    .mk-row { grid-template-columns: 5.5em 8.5em minmax(0, 1fr) 4.5em; min-height: 24px; }
+    .mk-name { letter-spacing: 0.06em; }
+    .mk-price { text-align: right; }
+    .mk-price small { display: block; font-size: inherit; color: var(--dim); }
+    .mk-track, .air-track, .fr-track { position: relative; height: 10px; }
+    .mk-track::before { content: ''; position: absolute; left: 50%; top: -7px; bottom: -7px; border-left: 1px solid var(--line); }
+    .mk-track i, .air-track i, .fr-track i { position: absolute; top: 0; bottom: 0; background: var(--fg); opacity: 0.62; }
+    .mk-move { text-align: right; }
+    .mk-row[data-top] .mk-track i { background: var(--amber); opacity: 1; }
+    .mk-row[data-top] :is(.mk-name, .mk-move) { color: var(--amber); }
+    .wx-now { font-size: var(--t-body); line-height: 1.5; margin-bottom: 18px; }
+    .wx-now b { display: block; font-size: var(--t-display); font-weight: 300; line-height: 1.1; }
+    .sky-now h3 { margin: 0 0 8px; font-weight: inherit; }
+    .air-row { grid-template-columns: 5.5em minmax(0, 1fr) 3em 6em; min-height: 28px; }
+    .air-val { text-align: right; }
+    .air-row small { font-size: inherit; color: var(--dim); }
+    .air-track b, .fr-track b { position: absolute; top: -6px; bottom: -6px; border-left: 1px solid var(--line); }
+    .air-track i[data-over] { background: var(--amber); opacity: 1; }
+    .air-note { font-size: var(--t-micro); line-height: 1.5; color: var(--dim); margin-top: 8px; }
+    @media (min-width: 900px) { .plan-brief { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 
     .plan-section { margin-bottom: 26px; }
     .plan-section-label {
@@ -1551,55 +1532,36 @@
       margin-bottom: 12px;
     }
 
-    /* Project grid — 3 cols on phone, 7 cols on tablet+. Each cell:
-       code, title and status dot. Hairlines via
-       per-cell borders so partial rows don't expose container bg. */
-    .plan-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border-top:  1px solid var(--line);
-      border-left: 1px solid var(--line);
+    /* Projects by what they are for: four columns of short lists on a
+       desk, six names to open on a phone. A project that is up says
+       nothing; one that is down says so. */
+    .plan-kinds { columns: 4; column-gap: 40px; }
+    .plan-kind { break-inside: avoid; margin-bottom: 20px; }
+    .plan-kind summary {
+      display: flex; justify-content: space-between; align-items: center;
+      min-height: 32px; cursor: pointer; list-style: none;
+      font-size: var(--t-body); border-bottom: 1px solid var(--line);
     }
+    .plan-kind summary::-webkit-details-marker { display: none; }
+    .plan-kind summary span:first-child::first-letter { text-transform: uppercase; }
+    .plan-kind summary .n { font-size: var(--t-micro); color: var(--dim); font-variant-numeric: tabular-nums; }
     .plan-cell {
-      background: var(--bg);
-      border: 0;
-      border-right:  1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      color: var(--fg);
-      cursor: pointer;
-      min-height: 64px;
-      padding: 12px; position: relative;
-      display: flex; flex-direction: column; gap: 5px;
-      align-items: flex-start;
-      font-family: inherit;
-      -webkit-tap-highlight-color: transparent;
-      transition: color 0.12s, background 0.12s;
+      display: grid; grid-template-columns: 8.5em minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline;
+      width: 100%; min-height: 26px; padding: 5px 0;
+      background: none; border: 0; color: var(--fg); cursor: pointer; text-align: left;
+      font: inherit; font-size: var(--t-micro); line-height: 1.4;
+      -webkit-tap-highlight-color: transparent; transition: color 0.12s;
     }
-    .plan-cell:active { background: rgba(245, 158, 11, 0.08); }
-    .plan-cell:hover { color: var(--amber); }
-    .plan-cell .code {
-      font-size: var(--t-micro); letter-spacing: 0.18em; padding-right: 12px;
-      color: inherit; line-height: 1.15;
-      word-break: break-word;
-    }
-    .plan-cell .title {
-      font-size: var(--t-micro);
-      line-height: 1.35;
-      letter-spacing: 0;
-      color: var(--dim);
-      text-align: left;
-    }
+    .plan-cell:hover, .plan-cell[data-status="fail"] .state { color: var(--amber); }
+    .plan-cell .code { letter-spacing: 0.06em; overflow-wrap: anywhere; }
+    .plan-cell .title { color: var(--dim); }
     .plan-cell:hover .title { color: inherit; }
-    .plan-cell .dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;             /* true circle — Codex Incident exception */
-      background: rgba(245, 245, 240, 0.18); /* unknown */
-      position: absolute; top: 14px; right: 12px;   /* a long name used to run into it */
-    }
-    .plan-cell[data-status="ok"]   .dot { background: var(--amber); }
-    .plan-cell[data-status="fail"] .dot { background: #c44; }
-    @media (min-width: 720px) {
-      .plan-grid { grid-template-columns: repeat(7, 1fr); }
+    @media (max-width: 1199px) { .plan-kinds { columns: 2; } }
+    @media (max-width: 719px) {
+      .plan-kinds { columns: 1; }
+      .plan-kind { margin-bottom: 0; }
+      .plan-kind summary { min-height: 44px; }
+      .plan-cell { min-height: 40px; align-items: center; }
     }
 
     /* List rows — furniture, private, cities. Same border-collapse pattern. */
@@ -3193,6 +3155,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       cursor: pointer; text-align: left;
     }
     .os-signals-label:hover { color: var(--fg); }
+    .os-signals-says { margin-left: auto; padding: 0 14px; text-align: right; color: var(--fg); letter-spacing: 0.02em; text-transform: none; }
     .os-fold { color: var(--dim); font-size: var(--t-body); }
     #plan-brief.folded { display: none; }   /* id-level: the grid rule below would otherwise win */
 
@@ -3230,18 +3193,21 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
 
     /* A wide desk is two columns: what you do on the left, the hour on the
        right. It used to be one column stretched to 1400px, with the clock
-       below the fold of a page that is left open all day. */
+       below the fold of a page that is left open all day. A guest's desk is
+       the same page with fewer tools, so it folds the same way. */
     @media (min-width: 1000px) {
-      body[data-mode="host"][data-view="plan"] #plan {
+      body[data-view="plan"] #plan {
         display: grid; align-content: start; column-gap: 40px;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       }
-      body[data-mode="host"] #plan > * { grid-column: 1 / -1; min-width: 0; }
-      body[data-mode="host"] #plan > :is(.os-today, #os-primary, .os-updates, #agenda) { grid-column: 1; }
-      body[data-mode="host"] #plan > .plan-clock { grid-column: 2; grid-row: 3 / span 4; margin-inline: 0; padding-inline: 0; border-bottom: 0; }
-      body[data-mode="host"] #plan > #agenda { align-self: start; border-bottom: 0; }
-      body[data-mode="host"] .fleet-incidents { max-width: 34rem; }
+      #plan > * { grid-column: 1 / -1; min-width: 0; }
+      #plan > :is(.os-today, #os-primary, .os-updates, #agenda) { grid-column: 1; }
+      #plan > .plan-clock.os-folly { grid-column: 2; grid-row: 3 / span 4; margin-inline: 0; padding-inline: 0; border-bottom: 0; }
+      #plan > #agenda { align-self: start; border-bottom: 0; }
       body[data-mode="host"][data-view="plan"] #plan .os-grid { grid-template-columns: repeat(9, 1fr); }
+      body[data-mode="guest"] #plan > :is(.os-grid, .plan-card-guest) { grid-column: 1; align-self: start; }
+      #plan > .plan-self { grid-column: 1; }
+      #plan > .plan-philo { grid-column: 2; margin-top: 0; padding-top: 0; border: 0; }
     }
 
     /* Phone: the brand needs the full width, so the system controls drop
@@ -3343,7 +3309,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
        every stop keeps the same width in every row of its line. */
     .fleet-stns {
       display: grid;
-      grid-template-columns: repeat(var(--cols, 4), var(--slot, 1fr));
+      grid-template-columns: repeat(var(--cols, 4), var(--slot, minmax(0, 1fr)));
       justify-content: start;
     }
     .fleet-stn {
@@ -3370,8 +3336,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     .fleet-stn .fleet-code {
       font-size: var(--t-micro); letter-spacing: 0.01em;
       color: var(--dim);
-      overflow: hidden; text-overflow: ellipsis;
-      max-width: 100%; white-space: nowrap;
+      max-width: 100%; overflow-wrap: anywhere;
     }
     .fleet-stn:hover .fleet-code,
     .fleet-stn.open .fleet-code { color: var(--fg); }
@@ -3425,6 +3390,35 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
       color: var(--dim); margin-top: 8px;
     }
 
+    /* The answer, then the evidence: one sentence, one clock with every
+       system that slipped on it, and the same events as a list. */
+    .fleet-says { font-size: var(--t-body); line-height: 1.6; max-width: 80ch; margin-bottom: 18px; }
+    .fleet-read { display: grid; gap: 22px 40px; margin-bottom: 18px; }
+    @media (min-width: 900px) { .fleet-read { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+    .fr-row, .fr-axis { grid-template-columns: 8.5em minmax(0, 1fr) 4em; width: 100%; }
+    .fr-row {
+      min-height: 28px; padding: 0; background: none; border: 0; color: var(--fg);
+      font-family: inherit; text-align: left; cursor: pointer;
+    }
+    .fr-row:hover .fr-name, .fr-row[data-down] :is(.fr-name, .fr-lost) { color: var(--amber); }
+    .fr-lost { text-align: right; }
+    .fr-axis { color: var(--dim); min-height: 24px; align-items: end; padding-bottom: 6px; }
+    .fr-days { grid-column: 2; position: relative; height: 1.4em; }
+    .fr-days span { position: absolute; white-space: nowrap; }
+    @media (max-width: 719px) { .fr-days span:nth-child(even) { display: none; } }
+    .fr-key { grid-column: 1 / -1; grid-row: 1; text-align: right; }
+    .fr-track { height: 12px; }
+    .fr-track b { top: -8px; bottom: -8px; opacity: 0.45; }
+    .fr-track i { min-width: 2px; }
+    .fr-track .wide { opacity: 1; }
+    .fr-track .now { background: var(--amber); opacity: 1; }
+    .fr-more { font-size: var(--t-micro); color: var(--dim); margin-top: 6px; }
+    @media (pointer: coarse) { .fr-row, .plan-cell { min-height: 32px; } }
+    .fleet-board { margin-bottom: 18px; }
+    .fleet-board:has(.fleet-lines:empty), .fleet-says:empty, .fleet-read:not(:has(button, .fleet-inc)) { display: none; }
+    .fleet-board summary { cursor: pointer; width: fit-content; padding: 8px 0; margin-bottom: 8px; font-size: var(--t-body); }
+    .fleet-board summary::first-letter { text-transform: uppercase; }
+
     /* Incident log */
     .fleet-inc-lbl {
       font-size: var(--t-micro); letter-spacing: 0.15em; text-transform: uppercase;
@@ -3432,14 +3426,14 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     .fleet-inc {
       display: grid;
-      grid-template-columns: 1fr auto auto auto;
+      grid-template-columns: 9.5em minmax(0, 1fr) auto;
       gap: 12px; align-items: baseline;
       padding: 7px 0;
       border-top: 1px solid var(--line);
       font-size: var(--t-micro); letter-spacing: 0.04em;
       color: var(--dim); font-variant-numeric: tabular-nums;
     }
-    .fleet-inc .n { color: var(--fg); letter-spacing: 0.18em; }
+    .fleet-inc .n { color: var(--fg); letter-spacing: 0.04em; }
     .fleet-inc[data-open="true"] .n,
     .fleet-inc[data-open="true"] .t { color: var(--amber); }
 

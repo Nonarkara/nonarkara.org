@@ -191,11 +191,11 @@
   </script>
   <script>{
     const ask = (list, fetchPriority) => { for (const m of list.trim().split(/\s+/)) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', fetchPriority, href: `./${m}.js` })); };
-    ask('boot common ioc', 'auto');
+    ask('boot common ioc desk-read astronomy', 'auto');
     if (new URLSearchParams(location.search).get('desk') !== 'light') ask(`
       app vendor-three-0.160.0 focus-ui focus-session desk-actions discover pavilion
       bake-shade pool interiors glasshouse savoye farnsworth fallingwater walk look daylight
-      astronomy world yard drive autopilot vision props rng cv-overlay side-cam crt arcade
+      world yard drive autopilot vision props rng cv-overlay side-cam crt arcade
       balls exhibit poems starlore render-quality world-lighting water sun-study
       desk-signals smaciti quiet
     `, 'low');
@@ -813,9 +813,16 @@
         </span>
       </header>
 
-      <div class="fleet-lines" id="fleet-lines"></div>
+      <p class="fleet-says" id="fleet-says"></p>
+      <div class="fleet-read">
+        <div class="fr-chart" id="fleet-figure"></div>
+        <div class="fleet-incidents" id="fleet-incidents"></div>
+      </div>
       <div class="fleet-detail" id="fleet-detail" hidden></div>
-      <div class="fleet-incidents" id="fleet-incidents"></div>
+      <details class="fleet-board" id="fleet-board">
+        <summary data-i18n="fleet_board">the full board</summary>
+        <div class="fleet-lines" id="fleet-lines"></div>
+      </details>
 
       <footer class="fleet-foot" id="plan-council">
         <span class="dot" id="council-dot"></span>
@@ -830,31 +837,26 @@
     <button class="plan-section-label os-signals-label" id="os-signals-toggle" type="button"
             aria-expanded="false" aria-controls="plan-brief">
       <span data-i18n="os_signals">SIGNALS · MARKETS + WEATHER</span>
+      <span class="os-signals-says" id="os-signals-says"></span>
       <span class="os-fold" aria-hidden="true">+</span>
     </button>
     <section class="plan-brief folded" id="plan-brief">
-      <div class="brief-cell" id="brief-fx"><span class="lbl">USD / THB</span><span class="val" id="brief-fx-val">—</span><span class="sub" id="brief-fx-sub">sgd —</span></div>
-      <div class="brief-cell" id="brief-sgd"><span class="lbl">SGD / THB</span><span class="val" id="brief-sgd-val">—</span><span class="sub" id="brief-sgd-sub">eur — · gbp —</span></div>
-      <div class="brief-cell" id="brief-btc"><span class="lbl">BTC / USD</span><span class="val" id="brief-btc-val">—</span><span class="sub" id="brief-btc-sub">— %</span></div>
-      <div class="brief-cell" id="brief-set"><span class="lbl">SET · TH</span><span class="val" id="brief-set-val">—</span><span class="sub" id="brief-set-sub">— %</span></div>
-      <div class="brief-cell"><span class="lbl">DOW JONES</span><span class="val" id="brief-dji-val">—</span><span class="sub" id="brief-dji-sub">— %</span></div>
-      <div class="brief-cell"><span class="lbl">NASDAQ</span><span class="val" id="brief-nasdaq-val">—</span><span class="sub" id="brief-nasdaq-sub">— %</span></div>
-      <div class="brief-cell"><span class="lbl">NVIDIA · NVDA</span><span class="val" id="brief-nvda-val">—</span><span class="sub" id="brief-nvda-sub">— %</span></div>
-      <div class="brief-cell"><span class="lbl">TESLA · TSLA</span><span class="val" id="brief-tsla-val">—</span><span class="sub" id="brief-tsla-sub">— %</span></div>
-      <div class="brief-cell"><span class="lbl">GOOGLE · GOOGL</span><span class="val" id="brief-googl-val">—</span><span class="sub" id="brief-googl-sub">— %</span></div>
-      <div class="brief-cell"><span class="lbl">GOLD · XAU/USD</span><span class="val" id="brief-gold-val">—</span><span class="sub" id="brief-gold-sub">— %</span></div>
-      <div class="brief-cell"><span class="lbl">BRENT CRUDE</span><span class="val" id="brief-brent-val">—</span><span class="sub" id="brief-brent-sub">— %</span></div>
-      <div class="brief-cell"><span class="lbl">PTT · TH OIL</span><span class="val" id="brief-ptt-val">—</span><span class="sub" id="brief-ptt-sub">— %</span></div>
-      <div class="brief-cell brief-wx"><span class="lbl">BANGKOK · WEATHER</span><span class="val" id="brief-wx-temp">— °C</span><span class="sub" id="brief-wx-sub">— · humidity — % · wind — km/h</span></div>
-      <div class="brief-cell brief-aqi" id="brief-aqi-cell"><span class="lbl">BKK · AQI</span><span class="val" id="brief-aqi-val">—</span><span class="sub" id="brief-aqi-sub">pm2.5 — µg/m³</span></div>
+      <div class="mk" id="mk"></div>
+      <div class="sky-now">
+        <p class="wx-now" id="wx-now" hidden><b id="brief-wx-temp">— °C</b><span id="brief-wx-sub">—</span></p>
+        <h3 class="os-lbl" data-i18n="air_label">air · pm2.5</h3>
+        <div id="air"></div>
+        <p class="air-note"><span data-i18n="air_guide">WHO 24 h guide 15 · Thai standard 37.5</span> µg/m³</p>
+        <p class="air-note" id="fx-note"></p>
+      </div>
     </section>
 
     <section class="plan-section">
       <h2 class="plan-section-label" data-i18n="plan_projects">PROJECTS</h2>
-      <div class="plan-grid" id="plan-projects"></div>
+      <div class="plan-kinds" id="plan-projects"></div>
     </section>
 
-    <section class="plan-section">
+    <section class="plan-section plan-self">
       <h2 class="plan-section-label" data-i18n="plan_personal">PERSONAL</h2>
       <div class="plan-list" id="plan-personal"></div>
     </section>

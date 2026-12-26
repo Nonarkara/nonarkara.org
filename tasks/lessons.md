@@ -91,3 +91,12 @@
 - **What went wrong:** the IOC wall gave each family of systems one shared photograph. Four cities showed the same one and seven tiles were blank white. `test-ioc.mjs` enforced it: it required ten pictures or fewer, and only checked that each file existed.
 - **Correct behaviour:** one capture per system, from its own address (`scripts/msh/ioc-captures.mjs`), with the date on the wall. The test fails on shared or blank files. Look at every picture: a page can answer 200 and show a loading screen, a welcome window, or somebody's name in the footer.
 - **How to recognise:** a test that limits how many images are used, or a comment explaining why a wrong picture is honest.
+
+## 2026-12-27 · A tolerance wider than one round chains separate events
+- **What went wrong:** grouping outages with a six-minute tolerance, on data stamped every five minutes, joined neighbouring rounds. The 29-hour outage of five systems was merged with shorter ones and vanished from the sentence. My made-up test data passed; the real log did not.
+- **Correct behaviour:** the tolerance must be smaller than the sampling interval. Run any reader of data over a saved copy of the real feed before believing its test.
+- **How to recognise:** a grouped result whose biggest item is smaller than one you can see in the raw rows.
+
+## 2026-12-27 · A rounded 100 is not "every"
+- **What went wrong:** uptime rounded to one decimal turned four missed checks in a month into 100, and the desk was about to say "passed every check".
+- **Correct behaviour:** 100 and 0 are claims. Give them only when they are exact (`uptimeFor` in the Worker).

@@ -1,7 +1,7 @@
 // Self-check for the fleet state machine. `node worker/test-fold.mjs`
 // Covers the one thing that must not be wrong: when an alert fires.
 import assert from "node:assert";
-import { emptyFleet, foldRound, uptimeFor, isUp, PARKED } from "./src/index.js";
+import { dayChange, emptyFleet, foldRound, uptimeFor, isUp, PARKED } from "./src/index.js";
 
 const at = m => new Date(Date.UTC(2026, 7, 5, 0, m * 5));  // cron ticks, 5 min apart
 const round = (fleet, code, tick, domain = "nonarkara.org") =>
@@ -49,5 +49,27 @@ assert.equal(uptimeFor(u, "nonarkara.org", at(3)).d7, 75, "7d uptime from rollup
 let r = emptyFleet();
 for (let i = 0; i < 300; i++) round(r, 200, i);
 assert.equal(r.history["nonarkara.org"].length, 288, "history capped at 288");
+
+// ── a full log keeps the outage that is still open ────────────
+{
+  const g = emptyFleet();
+  g.incidents = [...Array(199)].map(() => ({ domain: "x", downAt: "2026-01-02", upAt: "2026-01-03" }));
+  g.incidents.push({ domain: "still-down", downAt: "2026-01-01", upAt: null });
+  round(g, 502, 0); round(g, 502, 1);
+  assert.equal(g.incidents.length, 200);
+  assert.equal(g.incidents.at(-1).domain, "still-down");
+}
+
+// ── 100 means every check, 0 means none ──────────────────────
+{
+  const d = "nonarkara.org", now = at(0), day = now.toISOString().slice(0, 10);
+  const of = (n, ok) => uptimeFor({ history: {}, rollups: { [day]: { [d]: [n, ok] } } }, d, now).d30;
+  assert.deepEqual([of(8640, 8640), of(8640, 8636), of(8640, 4), of(8640, 0), of(0, 0)], [100, 99.9, 0.1, 0, null]);
+}
+
+// ── a closed market keeps its day's move ──────────────────────
+assert.equal(dayChange(3646.7, 3646.7, 0.777), 0.777, "a price that became its own previous close");
+assert.equal(dayChange(99, 100, 5), -1, "otherwise our own arithmetic");
+assert.equal(dayChange(null, 100, 5), null);
 
 console.log("fleet state machine: all checks passed");

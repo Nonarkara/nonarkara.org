@@ -81,3 +81,12 @@ v3.0–v3.1 shipped real backend organs (fleet history, braind, Worker capture q
 - Announce Easter eggs; they whisper
 - Collapse app.js by >30% in one edit
 - Resurrect the dead Supabase project `rxalmylnjdvsbiowqari`
+
+## What the numbers say (v4.77, 2026-12-27)
+
+`desk-read.js` turns the feeds into sentences and draws the evidence under them; `test-desk-read.mjs` checks both against made-up numbers.
+
+- The health line names the system that is down and for how long. Outages are "together" only when they start or end in the same round of checks. The desk never states a cause; it does not know one.
+- Amber means attention: the system that is down, the biggest move, air over the Thai standard. A system that is fine has no mark.
+- A figure that is missing is left out, and a report older than 48 hours is dated, not repeated as news.
+- Projects live in six kinds (`kind` in `common.js`). A new project needs one.

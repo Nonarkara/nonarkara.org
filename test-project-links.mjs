@@ -85,8 +85,10 @@ assert(desk.includes('<span class="title">${p.title}</span>'), 'plan must show p
 assert(common.includes("url: 'https://blog.nonarkara.org/'"), 'canonical Dr Non archive belongs in the work index');
 assert(common.includes("url: 'https://sabaisabai-airdnd.pages.dev/'"), 'Sabai Sabai belongs in the all-projects index');
 const projectBlock = common.match(/const PROJECTS = \[([\s\S]*?)\n\];/)?.[1] || '';
-assert.equal((projectBlock.match(/\{ code:/g) || []).length, 82,
+assert.equal((projectBlock.match(/\bcode: '/g) || []).length, 82,
   'the complete project registry stays intact');
+assert.equal((projectBlock.match(/\bkind: '(city|world|work|words|tools|play)'/g) || []).length, 82,
+  'a project without a kind is on no list');
 assert.equal((app.match(/makeSabaiCup\(/g) || []).length, 4,
   'Sabai Sabai should be discoverable in Pavilion, Glass House and Farnsworth House');
 

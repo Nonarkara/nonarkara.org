@@ -7,6 +7,17 @@ import { ownPort } from './scripts/msh/own-port.mjs';
 
 const site = await ownPort();
 const browser = await (await loadChromium()).launch({ executablePath: chromeExecutable() });
+// A made-up fleet with the longest names the real one has, one of them down.
+const hour = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+const doms = [...Array.from({ length: 19 }, (_, i) => `${['ascn-smart-cities-network', 'chonburi-control-tower', 'watch'][i % 3]}-${i}.pages.dev`),
+  ...['down', ...Array.from({ length: 50 }, (_, i) => `station${i}`)].map((d) => `${d}.nonarkara.org`)];
+const API = {
+  status: { ts: hour(0), parked: [], pipeline: [], sites: Object.fromEntries(doms.map((d) => [d, { code: d.startsWith('down') ? 530 : 200, ms: 90 }])) },
+  uptime: { uptime: Object.fromEntries(doms.map((d) => [d, { d1: 100, d7: 100, d30: 100 }])) },
+  incidents: { incidents: [{ domain: 'down.nonarkara.org', downAt: hour(50), upAt: null, lastCode: 530 }] },
+};
+const feed = (ctx) => ctx.route(/api\.nonarkara\.org\/(status|uptime|incidents)/, (route) => route.fulfill({
+  json: API[new URL(route.request().url()).pathname.slice(1)], headers: { 'access-control-allow-origin': '*' } }));
 const read = () => {
   const rgba = (c) => { const n = c.match(/[\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1]; };
   const over = (f, b, a) => f.map((v, i) => v * a + b[i] * (1 - a));
@@ -32,7 +43,7 @@ const read = () => {
     const name = `${el.id ? '#' + el.id : ''}.${css && (el.className.baseVal ?? el.className)} "${el.textContent.trim().slice(0, 24)}"`;
     if (px < 10.9) bad.push(`${px.toFixed(1)}px ${name}`);
     if (ratio < 4.5) bad.push(`${ratio.toFixed(2)}:1 ${name}`);
-    if (box.right > innerWidth + 1 && !el.closest('.fleet-lines')) bad.push(`off the side ${name}`);
+    if (box.right > innerWidth + 1) bad.push(`off the side ${name}`);
   }
   const clock = document.getElementById('plan-time').getBoundingClientRect();
   return { read, bad: [...new Set(bad)], clock: clock.bottom < innerHeight };
@@ -42,13 +53,22 @@ try {
   await Promise.all([[390, 844], [1024, 768], [1440, 900]].flatMap(([width, height]) => ['dark', 'light'].map(async (theme) => {
     const ctx = await browser.newContext({ viewport: { width, height } });
     await ctx.addInitScript((v) => localStorage.setItem('nonarkara.theme', v), theme);
+    await feed(ctx);
     const page = await ctx.newPage();
     await page.goto(`${site.base}/?host&view=plan`, { waitUntil: 'load' });
     await page.waitForFunction(() => document.body.dataset.appReady === '1' && document.querySelector('#plan-worldmap text'));
+    await page.waitForFunction(() => document.querySelector('.fr-row'));
+    await page.evaluate(() => document.querySelectorAll('#plan details').forEach((d) => { d.open = true; }));
     await page.waitForTimeout(800);
     const r = await page.evaluate(read);
     assert(r.read > 100, 'the desk was not drawn');
     if (width >= 1000 && !r.clock) r.bad.push('the clock is below the fold');
+    // One press changes every sentence, not only the labels.
+    const says = () => page.evaluate(() => ['#fleet-says', '#os-health', '.lit-count'].map((q) => document.querySelector(q).textContent));
+    const en = await says();
+    if (!/DOWN down · 50 h/.test(en[1])) r.bad.push(`the health line does not name the system: ${en[1]}`);
+    await page.locator('#plan-lang [data-l="th"]').click();
+    (await says()).forEach((line, i) => { if (!/[ก-๙]/.test(line)) r.bad.push(`still English after ไทย: ${line}`); });
     failed += r.bad.length;
     console.log(`  ${r.bad.length ? '✗' : '✓'} ${width} ${theme}: ${r.read} texts${r.bad.map((b) => '\n      ' + b).join('')}`);
   })));

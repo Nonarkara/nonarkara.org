@@ -11,7 +11,7 @@
 //   GET  /now           — server time (ISO + Bangkok local) for sanity-checking
 //   GET  /history       — per-domain ring buffer of the last 24h of probes
 //   GET  /uptime        — 24h / 7d / 30d uptime percentages
-//   GET  /incidents     — the last 50 down→up episodes
+//   GET  /incidents     — the last 200 down→up episodes
 //   GET  /alert-test    — send one Telegram message (needs ?key=ALERT_TEST_SECRET)
 //
 // Alerting: the cron detects up→down and down→up transitions and pings
@@ -132,7 +132,7 @@ const DOMAINS = [...ACTIVE, ...PARKED];
 const FLEET_KEY = "fleet:v1";
 
 const HISTORY_LEN   = 288;  // 24h at one probe every 5 min
-const INCIDENT_LEN  = 50;
+const INCIDENT_LEN  = 200;   // 50 held four days of a bad week
 const ROLLUP_DAYS   = 90;
 const FAIL_STRIKES  = 2;    // consecutive failures before an alert fires
 
@@ -222,7 +222,12 @@ function foldRound(fleet, sites, now = new Date()) {
         s.alerted = true;
         alerts.push({ kind: "down", domain: d, code: v.code, since: s.since });
         fleet.incidents.unshift({ domain: d, downAt: s.since, upAt: null, lastCode: v.code });
-        if (fleet.incidents.length > INCIDENT_LEN) fleet.incidents.length = INCIDENT_LEN;
+        // Full: drop the oldest that is over. The longest outage of all is
+        // still open, and used to be the first thing the log forgot.
+        if (fleet.incidents.length > INCIDENT_LEN) {
+          const old = fleet.incidents.findLastIndex(i => i.upAt);
+          fleet.incidents.splice(old < 0 ? INCIDENT_LEN : old, 1);
+        }
       }
     }
   }
@@ -253,11 +258,22 @@ async function tg(env, text) {
   });
 }
 
+// Once a futures session closes, Yahoo's "previous close" becomes the price
+// itself, and gold and oil read 0.00% until the next session opened. Only in
+// that case is the change taken from what Yahoo reports for the day.
+export function dayChange(price, prev, reported) {
+  if (!price || !prev) return null;
+  return price === prev && Number.isFinite(reported) ? reported : ((price - prev) / prev) * 100;
+}
+
 // Uptime from what we already store: 24h out of the ring buffer, 7d/30d
 // out of the daily rollups. No extra writes.
 function uptimeFor(fleet, domain, now = new Date()) {
   const hist = fleet.history[domain] || [];
-  const pct = (ok, n) => (n ? Math.round((ok / n) * 1000) / 10 : null);
+  // 100 means every check and 0 means none. Rounded, four misses in a month
+  // read as 100, and the desk says "passed every check" from this number.
+  const pct = (ok, n) => (!n ? null : ok === n ? 100 : !ok ? 0
+    : Math.min(99.9, Math.max(0.1, Math.round((ok / n) * 1000) / 10)));
   const day24 = pct(hist.filter(h => isUp(h[1])).length, hist.length);
 
   const rollupPct = days => {
@@ -422,7 +438,7 @@ export default {
     // Replaces ~10 separate /quote/ calls per page load.
     // Cached in KV for 5 min so every visitor within that window is free.
     if (url.pathname === "/daily-brief") {
-      const BRIEF_KEY = "brief:v1";
+      const BRIEF_KEY = "brief:v2";
       const BRIEF_TTL = 300; // 5 minutes
       // Try KV cache first
       const cached = await env.STATUS.get(BRIEF_KEY, "json");
@@ -452,8 +468,8 @@ export default {
           const meta = d?.chart?.result?.[0]?.meta || {};
           const price = meta.regularMarketPrice ?? null;
           const prev  = meta.chartPreviousClose ?? null;
-          const change = price && prev ? ((price - prev) / prev) * 100 : null;
-          return [key, { price, prev, change }];
+          return [key, { price, prev, change: dayChange(price, prev, meta.regularMarketChangePercent),
+            at: meta.regularMarketTime ? meta.regularMarketTime * 1000 : null }];
         } catch (_) { return [key, null]; }
       };
       // GISTDA PM2.5 — parallel with market data, no auth needed
