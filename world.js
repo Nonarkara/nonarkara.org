@@ -166,6 +166,8 @@ export function buildDaySky(THREE, scene) {
     sunUp: { value: 0 },
     behind: { value: new THREE.Color() },
     room: { value: 1 },
+    cloud: { value: 0 },                 // the share of sky covered, as reported
+    drift: { value: 0 },
   };
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(900, 48, 32),
@@ -173,7 +175,11 @@ export function buildDaySky(THREE, scene) {
       uniforms, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
       vertexShader: `varying vec3 vDir;
 void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform vec3 zenith, haze, sunDir, behind; uniform float sunUp, room; varying vec3 vDir;
+      fragmentShader: `uniform vec3 zenith, haze, sunDir, behind; uniform float sunUp, room, cloud, drift; varying vec3 vDir;
+float sHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(sHash(i), sHash(i + vec2(1,0)), f.x), mix(sHash(i + vec2(0,1)), sHash(i + vec2(1,1)), f.x), f.y); }
+float sHeap(vec2 p) { float a = 0.0, k = 0.5; for (int i = 0; i < 5; i++) { a += k * sNoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.0; k *= 0.5; } return a; }
 void main() {
   vec3 d = normalize(vDir);
   float up = max(d.y, 0.0);
@@ -183,6 +189,19 @@ void main() {
   c = mix(c, warm, sunUp * (0.34 * pow(s, 90.0) + 0.16 * pow(s, 10.0)));
   // Half a degree across, as it is, with an edge a pixel can hold.
   c = mix(c, vec3(1.0, 0.98, 0.93), sunUp * smoothstep(0.99992, 0.99997, s));
+  // Cloud, as much of it as the weather report says and no more. A flat
+  // deck seen from below, so it crowds together toward the horizon.
+  if (cloud > 0.02 && d.y > 0.015) {
+    vec2 p = d.xz / (d.y + 0.16) * 1.15 + vec2(drift, drift * 0.4);
+    float heap = sHeap(p), edge = mix(0.74, 0.22, cloud);
+    float body = smoothstep(edge, edge + 0.20, heap);
+    // Lit from the sun's side: thinner toward the light is brighter.
+    float lit = clamp(0.5 + (heap - sHeap(p + normalize(sunDir.xz + 0.001) * 0.22)) * 2.6, 0.0, 1.0);
+    float level = dot(c, vec3(0.3, 0.6, 0.1));
+    vec3 bright = mix(c * 1.5 + 0.004, mix(vec3(0.95), warm, 0.35), sunUp * smoothstep(0.02, 0.3, level));
+    vec3 veil = mix(mix(haze, zenith, 0.35) * mix(1.0, 0.82, cloud), bright, lit * 0.75 + 0.1);
+    c = mix(c, veil, body * 0.88 * smoothstep(0.015, 0.16, d.y));
+  }
   gl_FragColor = vec4(mix(behind, c, room), 1.0);
   #include <colorspace_fragment>
   // Half a step of grain on the finished colour, or a gradient this wide

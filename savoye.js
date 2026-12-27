@@ -590,6 +590,7 @@ export function buildSavoye(THREE, scene, opts = {}) {
     ramp:   mat(RAMP),
     car:    mat(dark ? CAR : 0x2a2e32),
   };
+  for (const [m, g] of Object.entries({ render: 'plaster', slab: 'plaster', base: 'grass' })) MATS[m].userData.grain = g;
 
   const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   const edges = (w, h, d, m = line) =>

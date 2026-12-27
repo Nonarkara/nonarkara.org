@@ -87,6 +87,45 @@ export const PLAN = {
   spawn: { x: 20.5, y: 1.65, z: -10.2, lookAt: { x: -3, y: 1.5, z: -1 } },
 };
 
+/**
+ * Onyx dorado. The slab is sawn and opened like a page, so the figure is
+ * computed once and read from both sides of the centre line, and again
+ * across the middle course: four leaves of one block, which is how the wall
+ * was really cut. It glows because it is thin and there is light behind it.
+ */
+function figureOnyx(material) {
+  const w = PLAN.walls.find((x) => x.id === 'onyx');
+  const f = (n) => n.toFixed(3);
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOnyx;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvOnyx = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vOnyx;
+float oHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float oNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(oHash(i), oHash(i + vec2(1,0)), f.x), mix(oHash(i + vec2(0,1)), oHash(i + vec2(1,1)), f.x), f.y); }`)
+      .replace('#include <opaque_fragment>', `{
+  vec2 p = abs(vec2(vOnyx.x - ${f((w.x0 + w.x1) / 2)}, vOnyx.y - ${f(w.h / 2)}));
+  vec2 page = p;                       // the joints keep the wall's own middle
+  p += vec2(3.7, 1.9);
+  // Beds laid down in water and tilted since: long bands, gently folded.
+  vec2 q = p + (vec2(oNoise(p * 0.9), oNoise(p * 0.9 + 11.0)) - 0.5) * 0.9;
+  float bed = q.x * 0.55 + q.y * 1.25;
+  float cloud = 0.55 * oNoise(vec2(bed * 2.6, q.x * 0.7)) + 0.30 * oNoise(vec2(bed * 8.0, q.x * 1.6 + 4.0)) + 0.15 * oNoise(q * 9.0);
+  float vein = (1.0 - smoothstep(0.0, 0.035, abs(oNoise(vec2(bed * 3.4 + 9.0, q.x * 0.8)) - 0.52))) * oNoise(q * 1.7 + 2.0);
+  vec3 c = mix(vec3(0.085, 0.030, 0.008), vec3(0.46, 0.205, 0.040), smoothstep(0.22, 0.74, cloud));
+  c = mix(c, vec3(0.70, 0.46, 0.20), clamp(vein * 1.1, 0.0, 0.7));
+  // Joints of the real slabs: one down the middle, two across.
+  vec2 joint = min(page, abs(page - vec2(1.5, 0.52)));
+  outgoingLight = c * (0.55 + 0.45 * smoothstep(0.0, 0.012, min(joint.x, joint.y)));
+}
+#include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey = () => 'onyx';
+}
+
 const WALL_T = 0.28;   // wall thickness — reads as stone, not paper
 
 /**
@@ -125,8 +164,12 @@ export function buildPavilion(THREE, scene, opts = {}) {
     roof: mat(C.roof),
   };
 
+  // What each stone is, for the figure in it (world-lighting.js).
+  for (const [m, g] of Object.entries({ travertine: 'travertine', podium: 'travertine', green: 'marble', roof: 'plaster' })) MATS[m].userData.grain = g;
+
   // Lit stone. It is the one warm plane here and no shadow falls on it.
   MATS.onyx.userData.selfLit = true;
+  figureOnyx(MATS.onyx);
 
   const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   const edges = (w, h, d) =>
@@ -244,7 +287,7 @@ export function buildPavilion(THREE, scene, opts = {}) {
   {
     const s0 = surfaces.onyx;
     const vein = new THREE.LineBasicMaterial({
-      color: 0xf59e0b, transparent: true, opacity: 0.55,
+      color: 0xf59e0b, transparent: true, opacity: 0.12,
     });
     const half = s0.len / 2, H = s0.height;
     const pts = [];

@@ -1,7 +1,7 @@
 // สมาธิ and the estate at rest. Rules first, then one real browser pass.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { WORKS, workFor, horizonOn } from './smaciti.js';
+import { WORKS, workFor, horizonOn, BREATH, breathAt, minutesSat } from './smaciti.js';
 import { mishear, SIGN } from './quiet.js';
 import { SECRETS } from './discover.js';
 
@@ -19,6 +19,12 @@ assert.equal(workFor(new Date(2026, 11, 27)).by, 'Jean Siméon Chardin');   // a
 const sea = WORKS[2];
 assert(Math.abs(horizonOn(sea, sea.w, sea.h) - sea.line) < 1e-9, 'uncropped, the horizon is where it was painted');
 assert(horizonOn(sea, 1440, 700) < sea.line, 'a wide crop from the middle lifts a horizon that sits above it');
+
+// The line, the light and the sound breathe together, at a resting pace.
+assert.equal(breathAt(0), 0); assert(Math.abs(breathAt(BREATH / 2) - 1) < 1e-9);
+assert(60 / BREATH > 5 && 60 / BREATH < 6.5, 'five or six breaths a minute');
+assert(readFileSync('styles.css', 'utf8').includes(`smaciti-breath ${BREATH / 2}s `), 'the CSS line keeps the same time');
+assert.deepEqual([59_999, 60_000, 185_000].map(minutesSat), [0, 1, 3], 'time sat is never rounded up');
 
 // The sign never changes while it is being looked at, nor before it was read.
 let s = { at: 0, seen: 0, away: 0 };
@@ -52,6 +58,9 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (r) => asked.push(new URL(r.url()).pathname));
   await page.addInitScript(() => {
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real { constructor() { super(); window.__audio = (window.__audio || 0) + 1; }
+      close() { window.__closed = (window.__closed || 0) + 1; return super.close(); } };
     addEventListener('keydown', (e) => { if (document.querySelector('dialog[open]')) (window.__leaked ??= []).push(e.key); });
     localStorage.setItem('nonarkara.intent', 'an old thing');
     localStorage.setItem('nonarkara.intent.date', '2020-01-01');
@@ -74,8 +83,19 @@ try {
   await page.keyboard.press('p');                 // a desk shortcut, swallowed
   await page.mouse.click(195, 200); await page.keyboard.press('m');
   await page.waitForFunction(() => document.querySelector('.smaciti-stage.still'), null, { timeout: 12000 });
+  // Still: the painting is alive, and silent until somebody asks otherwise.
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.smaciti canvas').length), 1, 'the picture is moving');
+  assert.equal(await page.evaluate(() => window.__audio || 0), 0, 'no sound was asked for');
+  await page.mouse.move(100, 300); await page.mouse.move(120, 320);
+  await page.waitForFunction(() => !document.querySelector('.smaciti-stage.still'));
+  await page.waitForTimeout(700);                 // long enough to have read it
+  await page.locator('.smaciti-sound').click();
+  assert.equal(await page.evaluate(() => window.__audio), 1, 'one press, one sound');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('dialog.smaciti').open && !('smaciti' in document.body.dataset));
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.smaciti canvas').length), 0, 'and it stops when you leave');
+  await page.waitForFunction(() => window.__closed === 1, null, { timeout: 3000 });
+  await page.evaluate(() => localStorage.removeItem('nonarkara.smaciti.sound'));
   const after = await page.evaluate(() => ({
     view: document.body.dataset.view, parked: 'smaciti' in document.body.dataset,
     transform: getComputedStyle(document.body).transform, focus: document.activeElement.id, leaked: window.__leaked || [],
@@ -120,6 +140,25 @@ try {
     else { await wall.waitForTimeout(3000); assert(tries > 0 && tries <= 47, `${tries} requests for 47 paintings`); }
     await wall.close();
   }
+
+  // A finger on the still painting wakes the words and presses nothing.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await phone.goto(`${site.base}/?host&view=plan&desk=light`, { waitUntil: 'load' });
+  await phone.evaluate(async () => { (await import('/smaciti.js')); document.getElementById('hud-smaciti').click(); });
+  for (const key of ['sound', 'back']) {
+    await phone.waitForSelector('.smaciti-stage.still', { timeout: 15000 });
+    const box = await phone.locator(`.smaciti-${key}`).boundingBox();
+    await phone.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await phone.waitForTimeout(120);                // and again, before the words are back
+    await phone.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await phone.waitForTimeout(700);
+    assert(await phone.evaluate(() => +getComputedStyle(document.querySelector('.smaciti-words')).opacity) > 0.9, 'the words come straight back');
+    assert.deepEqual(await phone.evaluate(() => [document.querySelector('dialog.smaciti').open, document.querySelector('.smaciti-sound').textContent.includes('off'), document.querySelector('.smaciti-stage').classList.contains('still')]),
+      [true, true, false], `an unseen ${key} button was pressed`);
+  }
+  await phone.touchscreen.tap(...await phone.locator('.smaciti-back').boundingBox().then((b) => [b.x + 9, b.y + 9]));
+  await phone.waitForFunction(() => !document.querySelector('dialog.smaciti').open, null, { timeout: 4000 });
+  await phone.close();
 
   // What wakes the resting room must not also press something it could not show.
   const room = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

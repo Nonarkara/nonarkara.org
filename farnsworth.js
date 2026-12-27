@@ -294,6 +294,7 @@ export function buildFarnsworth(THREE, scene, opts = {}) {
     roof:  mat(dark ? 0x222423 : 0xede9e0),
     lower: mat(dark ? 0x363734 : 0xe2dccf),
   };
+  for (const [m, g] of Object.entries({ wood: 'timber', floor: 'travertine', lower: 'travertine' })) MATS[m].userData.grain = g;
 
   const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   const edges = (w, h, d, m = line) =>

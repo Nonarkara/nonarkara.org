@@ -32,8 +32,8 @@ import { buildExhibit } from './exhibit.js';
 import { poemForDate } from './poems.js';
 import * as STARLORE_MOD from './starlore.js';
 import { AdaptiveResolution, preferredPixelRatio } from './render-quality.js';
-import { buildWorldLighting } from './world-lighting.js';
-import { buildWater } from './water.js';
+import { buildWorldLighting, lampsAt } from './world-lighting.js';
+import { buildWater, MIRROR_LAYER } from './water.js';
 import { buildQuiet, SIGN } from './quiet.js';
 import { openSmaciti, workFor, BUSY } from './smaciti.js';
 import { setupSunStudy } from './sun-study.js';
@@ -616,7 +616,14 @@ const HAS_ROOM = (() => {
 //                  and for how long, which fell together, what moved most,
 //                  where it is day. Projects have six names instead of 82
 //                  equal cells. Amber stops meaning "fine".
-const NON_VERSION = '4.77';
+// 4.78 (2026-12-28) night and weather. Lamps light the houses after dark and
+//                  the pools carry them; the real stars and moon are out
+//                  without looking up; cloud is as much as the forecast says.
+//                  Stone, grass and timber have a figure, the onyx is
+//                  book-matched. The old room's 19 m wire wall is gone.
+//                  สมาธิ: be still and the painting moves, the line breathes,
+//                  and it can hum, if asked.
+const NON_VERSION = '4.78';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -889,6 +896,12 @@ const particleMat = new THREE.PointsMaterial({
   opacity: 0.35,
   sizeAttenuation: true,
 });
+// A mote is round. Up close these were little white squares.
+const roundMote = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
+    'diffuseColor.a *= 1.0 - smoothstep(0.2, 0.5, length(gl_PointCoord - 0.5));\n#include <opaque_fragment>');
+};
+particleMat.onBeforeCompile = roundMote;
 const particles = new THREE.Points(particleGeo, particleMat);
 particles.visible = false; // shown after fade-in
 scene.add(particles);
@@ -1045,6 +1058,8 @@ if (WEBGL_OK) {
   plain.rotation.x = -Math.PI / 2;
   plain.position.y = GROUND_Y;
   scene.add(plain);
+  plain.name = 'plain';
+  plain.material.userData.grain = 'grass';
   window.__plainMat = plain.material;
 
   // The surfaces that must become glass when the map is read from
@@ -1422,6 +1437,9 @@ WORLD_LIGHTING = renderer ? buildWorldLighting(THREE, renderer, scene, {
   coarsePointer: window.matchMedia('(pointer: coarse)').matches,
   detailPreview,
 }) : null;
+// The field itself: it takes the grass's figure and the lamps' light. Its
+// shadows stay on the receiver, which it would otherwise be charged twice for.
+WORLD_LIGHTING?.addSurfaces(scene.getObjectByName('plain'));
 window.__worldLighting = WORLD_LIGHTING;
 
 // The two pools are one mirror. A phone gets a smaller one.
@@ -2953,15 +2971,8 @@ WALL_TVS.forEach((p, i) => {
 // ════════════════════════════════════════════════════════
 {
   const FRONT_Z = 9.5;            // front wall sits beyond camera (camera at z=5.5..7.5)
-  const FW_W = 19, FW_H = 5;      // wall outline frame width × height
-
-  // Wireframe wall outline
-  const wallFrame = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(FW_W, FW_H, 0.04)),
-    matFurni
-  );
-  wallFrame.position.set(0, 2.5, FRONT_Z);
-  scene.add(wallFrame);
+  // The wall's own outline is gone with the wall: 19 by 5 metres of white
+  // wire standing in the open, straight through the Pavilion's roof line.
 
   // Locked door — wireframe rectangle on the right of the wall
   const DOOR_W = 1.4, DOOR_H = 3.2, DOOR_X = 5.5;
@@ -3232,7 +3243,9 @@ WALL_TVS.forEach((p, i) => {
   });
   const TD_W = 2.2, TD_H = 2.8;
   const tdPlane = new THREE.Mesh(new THREE.PlaneGeometry(TD_W, TD_H), tdMat);
-  tdPlane.position.set(9.25, 2.5, -1.5);
+  // On the green marble, where a poster can hang. It used to float in the open
+  // air 1.25 m past that wall, its empty back crossing the roof line.
+  tdPlane.position.set(7.82, 1.55, -3.25);
   tdPlane.rotation.y = -Math.PI / 2;          // face into room
   scene.add(tdPlane);
 
@@ -3602,6 +3615,7 @@ WALL_TVS.forEach((p, i) => {
     transparent: true,
     opacity: 0.0,
   });
+  partMat.onBeforeCompile = roundMote;
   const particles = new THREE.Points(partGeom, partMat);
   scene.add(particles);
   window.__partMat = partMat;
@@ -5891,6 +5905,10 @@ function animate() {
   if (DAY_SKY) {
     DAY_SKY.dome.position.copy(camera.position);
     DAY_SKY.uniforms.room.value = 1 - GROUND_BLEND;
+    // Cloud arrives and leaves as weather does, never in one frame.
+    const sky = DAY_SKY.uniforms;
+    sky.cloud.value = damp(sky.cloud.value, window.__cloudCover || 0, 0.5, dtFrame);
+    if (!prefersReducedMotion) sky.drift.value += dtFrame * 0.0035;
     DAY_SKY.uniforms.behind.value.copy(scene.background);
   }
   WATER?.render(frameNow, 1 - GROUND_BLEND);
@@ -6576,6 +6594,7 @@ async function initSky() {
  * it can be walked in is a room with a slow door. So the module loads at
  * boot and the chart waits for the first glance.
  */
+let SKY_RETRY_AT = 0;
 function ensureSky() {
   if (SKY) return Promise.resolve(SKY);
   if (!SKY_BUILDING) {
@@ -6584,6 +6603,8 @@ function ensureSky() {
       const sky = await mod.buildSky(0xe6edf3, 0xf59e0b);
       window.__skyGroup = sky.group;
       sky.group.visible = false;
+      // Behind the hills, in front of the painted air, and in the water.
+      for (const o of [...sky.points, sky.moon]) { o.renderOrder = -50; o.layers.enable(MIRROR_LAYER); }
       scene.add(sky.group);
       SKY = sky;
       SKY.mod = mod;
@@ -6592,6 +6613,7 @@ function ensureSky() {
     })().catch((e) => {
       console.error('the sky could not be built', e);
       SKY_BUILDING = null;
+      SKY_RETRY_AT = performance.now() + 60000;   // looking up still asks at once
       return null;
     });
   }
@@ -7014,6 +7036,39 @@ function skyTap(clientX, clientY) {
 // otherwise the finger does, exactly as in the room. Sky and ground
 // share it — pointing north means the same thing in both directions.
 
+/**
+ * The stars do not wait to be looked at. After dark the same catalogue that
+ * fills the sky overhead is already out over the houses, and in the pools:
+ * the stars and the moon only, without the figures or the compass, which are
+ * for somebody who has looked up. Cloud covers them as far as it is reported.
+ */
+function showStars(room) {
+  const alt = WORLD_STATE?.sun.alt ?? 0;
+  const dark = alt < -4 && room > 0.02 && !!DAY_SKY;
+  // Once the room has settled, and never on a device short of memory.
+  if (dark && !SKY && !SKY_BUILDING && document.body.classList.contains('scene-live') &&
+      performance.now() > Math.max(6000, SKY_RETRY_AT) && !(navigator.deviceMemory <= 2)) ensureSky();
+  if (!SKY) return;
+  SKY.group.visible = dark;
+  if (!dark) return;
+  recalcSky(false);
+  SKY.group.position.copy(camera.position);
+  fadeSky(room * (1 - 0.92 * DAY_SKY.uniforms.cloud.value), 0);
+}
+
+/**
+ * One rule for both skies, so raising your head never blinks the stars.
+ * `out` is how far the stars and moon are already out; `up` is how far
+ * somebody has looked up, which brings those the rest of the way and
+ * everything drawn on the dome with them.
+ */
+function fadeSky(out, up) {
+  for (const o of SKY.mod.fadeTargets(SKY)) {
+    const body = o === SKY.moon || SKY.points.includes(o);
+    o.material.opacity = (o.userData.targetOpacity ?? 0.6) * (body ? out + (1 - out) * up : up);
+  }
+}
+
 function tickSky(dt = 1 / 60) {
   syncOverheadHud();
   // Restore the astronomical clear colour before either vertical layer
@@ -7026,17 +7081,17 @@ function tickSky(dt = 1 / 60) {
   SKY_BLEND = damp(SKY_BLEND, want, 3.4, dt);
   if (SKY_BLEND < 0.002 && want === 0) {
     SKY_BLEND = 0;
-    if (SKY) SKY.group.visible = false;
+    showStars(roomLeftByGround);
     return roomLeftByGround;
   }
   if (!SKY) return roomLeftByGround;
   SKY.group.visible = true;
+  SKY.group.position.copy(camera.position);
   recalcSky(false);
 
-  const k = SKY_BLEND;
-  SKY.mod.fadeTargets(SKY).forEach(o => {
-    o.material.opacity = (o.userData.targetOpacity ?? 0.6) * k;
-  });
+  const out = (WORLD_STATE?.sun.alt ?? 0) < -4 && DAY_SKY
+    ? roomLeftByGround * (1 - 0.92 * DAY_SKY.uniforms.cloud.value) : 0;
+  fadeSky(out, SKY_BLEND);
   return Math.min(roomLeftByGround, 1 - SKY_BLEND * 0.94);   // room left visible
 }
 
@@ -7879,6 +7934,11 @@ if (WEBGL_OK && PAVILION) {
     if (FARNSWORTH) paintFarn(FARNSWORTH.materials, p);
     if (FALLINGWATER) paintFall(FALLINGWATER.materials, p);
     if (window.__yard) window.__yard.paint(p);
+    // A window with a lamp behind it is the brightest thing on a dark plain.
+    const lamps = lampsAt(WORLD_STATE?.sun.alt ?? -30);
+    for (const house of [GLASS, SAVOYE, FARNSWORTH, FALLINGWATER]) {
+      if (house) house.materials.glass.color.setHex(mixHex(p.water, 0xe0a868, lamps * 0.8));
+    }
     _worldBg.setHex(p.bg);
     if (scene.background) scene.background.copy(_worldBg);
     else scene.background = _worldBg.clone();
@@ -7944,7 +8004,7 @@ if (WEBGL_OK && PAVILION) {
   };
 
   const refreshWeather = () => fetchWeather(WORLD_SITE.lat, WORLD_SITE.lon)
-    .then((w) => { weather = w; window.__raining = !!w?.raining; refresh(); });
+    .then((w) => { weather = w; window.__raining = !!w?.raining; window.__cloudCover = w?.cloud || 0; refresh(); });
 
   // One geolocation request updates every consumer. Previously the sky and
   // daylight each held a private coordinate, so accepting one prompt could

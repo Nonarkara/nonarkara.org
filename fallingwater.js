@@ -337,6 +337,7 @@ export function buildFallingwater(THREE, scene, opts = {}) {
     cascadeSheets: [],
     cascadeBands:  [],
   };
+  for (const [m, g] of Object.entries({ stone: 'rubble', terrace: 'plaster', hill: 'grass' })) MATS[m].userData.grain = g;
 
   const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   const edges = (w, h, d, m = line) =>

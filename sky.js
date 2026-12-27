@@ -264,7 +264,7 @@ function makeMoon(THREE, color) {
   texture.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.SpriteMaterial({
     map: texture, color, transparent: true, opacity: 0,
-    depthWrite: false, depthTest: false,
+    depthWrite: false, fog: false,
   });
   const sprite = new THREE.Sprite(material);
   sprite.scale.set(7, 7, 1);

@@ -154,6 +154,7 @@ export function buildGlassHouse(THREE, scene, opts = {}) {
     floor: mat(dark ? 0x2a2b28 : 0xd8d2c4),
     roof:  mat(dark ? 0x121413 : 0xc9c4b8),
   };
+  for (const [m, g] of Object.entries({ brick: 'rubble', deck: 'plaster', floor: 'plaster' })) MATS[m].userData.grain = g;
 
   const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   const edges = (w, h, d, m = line) =>

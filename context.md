@@ -62,6 +62,15 @@ v3.0–v3.1 shipped real backend organs (fleet history, braind, Worker capture q
 - A wide host desk (1000px up) is two columns: work on the left, clock and world map on the right, the nine tools in one row under both.
 - `?host&view=plan&open=<tile id>` opens a desk tool on arrival. Only `.os-tile` buttons answer.
 
+## Night, weather, stillness (v4.78, 2026-12-28)
+
+- Lamps are the `LAMPS` list in `world-lighting.js` (x, y, z, reach in metres). They only lift a surface toward its own hue. A new house needs one, inside it.
+- A material gets its figure from `userData.grain` (`GRAIN` lists the kinds). It is worked out in the shader; no texture is downloaded.
+- Cloud is Open-Meteo's `cloud_cover` for Bangkok. No report means a clear sky, never an invented one.
+- The star catalogue loads after dark, once the room has settled, and not on a device with 2 GB or less.
+- สมาธิ: a work's `moves` (`water`, `leaves`) says what may move. `BREATH` is 11 s and the CSS line must keep the same time. Sound is off until pressed, then remembered. Reduced motion stops the painting.
+- No trees: he removed them in v4.35.
+
 ## Conservation law
 
 `visitor experience = host OS XOR guest Pavilion` on first entry; both remain reachable by toggle. Host never loses the all-day OS. Guest never lands in a private dashboard that isn't for them.

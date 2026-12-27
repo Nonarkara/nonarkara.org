@@ -41,7 +41,7 @@ const THREE = {
     computeVertexNormals() {}
   },
   EdgesGeometry: class { constructor(g) { this.g = g; } },
-  MeshBasicMaterial: class { constructor(o) { Object.assign(this, o); this.color = { setHex(h) { this.__lastHex = h; } }; } },
+  MeshBasicMaterial: class { constructor(o) { Object.assign(this, o); this.userData = {}; this.color = { setHex(h) { this.__lastHex = h; } }; } },
   LineBasicMaterial: class { constructor(o) { Object.assign(this, o); } },
   Vector3: class { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } },
   BufferGeometry: class { setFromPoints(p) { this.points = p; return this; } },

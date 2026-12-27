@@ -4721,6 +4721,11 @@ h2.plan-section-label,
 }
 .smaciti-stage.fold .smaciti-line { opacity: 1; transition: opacity 200ms linear 380ms; }
 .smaciti-stage.open .smaciti-line { opacity: 0; transition: opacity 900ms ease-out 200ms; }
+/* Nobody has moved for a while: the line comes back and breathes. Eleven
+   seconds in and out (BREATH in smaciti.js), about five and a half a minute. */
+.smaciti-stage.open.still:not(.bare) .smaciti-line { z-index: 1; background: var(--ink); opacity: .7; transition: opacity 3s ease-in 1.5s; animation: smaciti-breath 5.5s ease-in-out infinite alternate; }
+@keyframes smaciti-breath { from { transform: scaleX(.06); } to { transform: scaleX(.62); } }
+.smaciti canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .smaciti img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; object-position: var(--x) var(--crop);
@@ -4731,25 +4736,33 @@ h2.plan-section-label,
 .smaciti-stage.open img { clip-path: inset(0); transition: clip-path 1600ms cubic-bezier(.16, .8, .2, 1); }
 .smaciti-words {
   position: absolute; left: 0; right: 0; bottom: 0;
-  padding: 96px max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  z-index: 2; padding: 72px max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   /* Dark-to-clear over a picture, for legibility and nothing else. */
-  background: linear-gradient(to top, rgba(0, 0, 0, .86), rgba(0, 0, 0, .72) 62%, rgba(0, 0, 0, 0));
+  background: linear-gradient(to top, rgba(0, 0, 0, .84), rgba(0, 0, 0, .7) calc(100% - 72px), rgba(0, 0, 0, 0));
   opacity: 0; transition: opacity 240ms ease-out;
 }
 .smaciti-stage.open .smaciti-words { opacity: 1; transition: opacity 600ms ease-out 900ms; }
-.smaciti-stage.open.still .smaciti-words { opacity: 0; transition: opacity 1800ms ease-out; }
+.smaciti-stage.open.woken .smaciti-words { transition: opacity 240ms ease-out; }
+.smaciti-stage.open.still .smaciti-words { pointer-events: none; opacity: 0; transition: opacity 1800ms ease-out; }
 .smaciti-stage.still { cursor: none; }
 .smaciti h2 { margin: 0 0 10px; font: 500 32px/1.5 'IBM Plex Sans Thai', sans-serif; letter-spacing: 0; }
 .smaciti p { margin: 0; max-width: 56ch; font-size: var(--t-body); line-height: 1.6; letter-spacing: 0; overflow-wrap: anywhere; }
 .smaciti .smaciti-credit { margin-top: 12px; max-width: none; font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', monospace; font-size: var(--t-micro); color: rgba(245, 245, 240, .82); }
 .smaciti[lang="th"] p:not(.smaciti-credit), .smaciti[lang="th"] button { font-family: 'IBM Plex Sans Thai', sans-serif; }
 .smaciti[lang="zh-Hans"] p:not(.smaciti-credit), .smaciti[lang="zh-Hans"] button { font-family: 'Noto Sans SC', sans-serif; }
-.smaciti-back {
-  margin-top: 16px; min-height: 44px; padding: 0 16px;
+.smaciti-keys { display: flex; gap: 12px; margin-top: 16px; }
+/* Wide: the keys stand beside the words, and the painting gets the height. */
+@media (min-width: 800px) {
+  .smaciti-words { display: grid; grid-template-columns: 1fr auto; column-gap: 32px; }
+  .smaciti-words > * { grid-column: 1; }
+  .smaciti-words .smaciti-keys { grid-column: 2; grid-row: 1 / span 4; align-self: end; margin: 0; }
+}
+.smaciti-back, .smaciti-sound {
+  min-height: 44px; padding: 0 16px;
   background: transparent; color: #f5f5f0; border: 1px solid rgba(245, 245, 240, .7);
   font: inherit; font-size: var(--t-body); letter-spacing: 0; cursor: pointer;
 }
-.smaciti-back:hover, .smaciti-back:focus-visible { color: #f59e0b; border-color: #f59e0b; }
+.smaciti-back:hover, .smaciti-back:focus-visible, .smaciti-sound:hover, .smaciti-sound:focus-visible { color: #f59e0b; border-color: #f59e0b; }
 @media (prefers-reduced-motion: reduce) {
   .smaciti img, .smaciti-stage.open img { clip-path: none; opacity: 0; transition: opacity 200ms; }
   .smaciti-stage.open img { opacity: 1; }

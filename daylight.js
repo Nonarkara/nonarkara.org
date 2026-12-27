@@ -107,12 +107,12 @@ export function paletteFor(altDeg, rising) {
   return out;
 }
 
-/** Open-Meteo. No key. Returns {raining, code, temp} or null. */
+/** Open-Meteo. No key. Returns {raining, code, temp, cloud} or null. */
 export async function fetchWeather(lat, lon) {
   try {
     const r = await fetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}` +
-      `&longitude=${lon.toFixed(3)}&current=precipitation,weather_code,temperature_2m`,
+      `&longitude=${lon.toFixed(3)}&current=precipitation,weather_code,temperature_2m,cloud_cover`,
       { signal: AbortSignal.timeout(8000) }
     );
     if (!r.ok) return null;
@@ -122,7 +122,9 @@ export async function fetchWeather(lat, lon) {
     const code = c.weather_code ?? 0;
     const raining = (c.precipitation ?? 0) > 0 ||
       (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
-    return { raining, code, temp: c.temperature_2m ?? null };
+    return { raining, code, temp: c.temperature_2m ?? null,
+      // The share of sky that is cloud, 0 to 1. Not reported is not cloudy.
+      cloud: Number.isFinite(c.cloud_cover) ? Math.max(0, Math.min(1, c.cloud_cover / 100)) : 0 };
   } catch { return null; }
 }
 

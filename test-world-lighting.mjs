@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import * as THREE from './vendor-three-0.160.0.js';
-import { buildWorldLighting, faceLight, shadowMapSizeFor, sunVector } from './world-lighting.js';
+import { buildWorldLighting, faceLight, GRAIN, LAMPS, lampsAt, shadowMapSizeFor, sunVector } from './world-lighting.js';
 
 assert.equal(shadowMapSizeFor({ width: 390, height: 844, deviceMemory: 4, coarsePointer: true }), 1024,
   'phones use a stable 1024px shadow map');
@@ -69,5 +69,20 @@ assert(shader.vertexShader.includes('vSunNormal = ') && shader.fragmentShader.in
 assert.equal(shader.uniforms.sunMap.value, room.sun.shadow.map.texture, 'walls and ground read one map');
 room.setSun({ alt: -5, az: 250 });
 assert.equal(room.uniforms.sunDay.value, 0, 'a sun that has set shades nothing');
+
+// Lamps: off by day, all the way on in the dark, and inside something.
+assert.equal(lampsAt(4), 0); assert.equal(lampsAt(-5), 1);
+assert(lampsAt(0) > 0 && lampsAt(0) < 1, 'dusk is a change, not a switch');
+assert(LAMPS.every((l) => l.length === 4 && l[1] > 0 && l[3] <= 12), 'a lamp lights its room, not the plain');
+assert.equal(room.uniforms.lampOn.value, 1, 'setSun turns them on');
+assert(shader.fragmentShader.includes(`#define LAMP_COUNT ${LAMPS.length}`) && shader.fragmentShader.includes('#define GRAIN 0'));
+// Two grains are two programs. Sharing one would dress the marble as grass.
+const keys = Object.keys(GRAIN).map((grain) => {
+  const m = paint(); m.userData.grain = grain;
+  const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
+  buildWorldLighting(THREE, { shadowMap: {} }, new THREE.Scene(), { roots: [g] });
+  return m.customProgramCacheKey();
+});
+assert.equal(new Set(keys).size, keys.length, 'each grain compiles its own shader');
 
 console.log('world-lighting: all checks passed · phone/desktop maps · real sun axes · shade never brightens');
