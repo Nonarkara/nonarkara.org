@@ -58,7 +58,11 @@ try {
     await page.goto(`${site.base}/?host&view=plan`, { waitUntil: 'load' });
     await page.waitForFunction(() => document.body.dataset.appReady === '1' && document.querySelector('#plan-worldmap text'));
     await page.waitForFunction(() => document.querySelector('.fr-row'));
-    await page.evaluate(() => document.querySelectorAll('#plan details').forEach((d) => { d.open = true; }));
+    await page.evaluate((t) => {
+      document.querySelectorAll('#plan details').forEach((d) => { d.open = true; });
+      // A dark desk opened during Bangkok daytime must ignore the room's bright-sun ink flip.
+      if (t === 'dark') document.body.dataset.roomLight = '1';
+    }, theme);
     await page.waitForTimeout(800);
     const r = await page.evaluate(read);
     assert(r.read > 100, 'the desk was not drawn');

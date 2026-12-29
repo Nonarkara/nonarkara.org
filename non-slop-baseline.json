@@ -2,15 +2,7 @@
   "note": "These findings existed when the design law was adopted in this repository. They are a WORK QUEUE, not a clearance and not a naming. A naming has an owner, a reason, an anchor and an expiry; this file has none of those. Every entry stays here until it is fixed, or until STYLE.md names the choice on purpose (owner, reason, anchor, expiry). The gate does not fail on these, and it does fail on anything new. The key is the rule and the file, not the line: a line moves when the file is edited, and a queue that empties itself when the code shifts is not a queue.",
   "created": "2026-12-04",
   "tool": "non-slop",
-  "entries": [
-    {
-      "key": "type-scale@styles.css",
-      "rule": "type-scale",
-      "file": "styles.css",
-      "severity": "P2",
-      "scope": "file"
-    }
-  ],
-  "updated": "2026-12-09",
-  "cleared": "2026-12-09: glass, shadow-everything and z-index-guess in styles.css, viewport in mixedtape.html and lang-th in reading.html were fixed; the test-file, tooling and unshipped-image entries left the queue because check-slop.sh now scans the tree that ships (.deployignore), not every tracked file. 2026-12-09 (later): cream-terracotta, emoji-icons@app.js and both eyebrow-caps entries are now named in STYLE.md with reasons; type-scale stays as a defect."
+  "entries": [],
+  "updated": "2026-12-29",
+  "cleared": "2026-12-09: glass, shadow-everything and z-index-guess in styles.css, viewport in mixedtape.html and lang-th in reading.html were fixed; the test-file, tooling and unshipped-image entries left the queue because check-slop.sh now scans the tree that ships (.deployignore), not every tracked file. 2026-12-09 (later): cream-terracotta, emoji-icons@app.js and both eyebrow-caps entries are now named in STYLE.md with reasons; type-scale stays as a defect. 2026-12-29: type-scale@styles.css cleared after v4.75 consolidated styles.css to four sizes."
 }

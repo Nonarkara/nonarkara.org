@@ -4023,8 +4023,8 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     body[data-room-light="1"] .brand,
     body[data-room-light="1"] .caption,
     body[data-room-light="1"] .hint,
-    body[data-room-light="1"] .meta,
-    body[data-room-light="1"] .meta a,
+    body[data-view="room"][data-room-light="1"] .meta,
+    body[data-view="room"][data-room-light="1"] .meta a,
     body[data-room-light="1"] .hud-eyebrow,
     body[data-room-light="1"] .hud-clock,
     body[data-room-light="1"] .hud-sep,
@@ -4037,7 +4037,7 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
     body[data-room-light="1"] .caption,
     body[data-room-light="1"] .hint,
-    body[data-room-light="1"] .meta,
+    body[data-view="room"][data-room-light="1"] .meta,
     body[data-room-light="1"] .hud-sep { opacity: 1; }
 
     /* Panels and outlines need a light-ground version too, or they read
@@ -4119,6 +4119,12 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     body[data-view="room"][data-room-light="1"] :is(.room-hud, .brand, .caption, .hint, .meta, .lang, .hud-chip, .shortcut-hints) {
       --white: #14181d; --fg: #14181d; --bg: #f5f5f0; --dim: #14181d;
       --line: rgba(20, 24, 29, 0.55);
+    }
+    /* At dusk, cloud cover and twilight sky sit behind the dark-room labels,
+       pulling amber and white below 4.5:1. A tight dark plate blends into
+       night while holding contrast across every dusk sky. */
+    body[data-view="room"]:not([data-room-light="1"]):not([data-sky="on"]):not([data-ground="on"]) :is(.room-hud-cluster.top-left, .lang, .overlay .meta) {
+      background: rgba(10, 14, 20, 0.82); padding: 3px 6px;
     }
     /* At sunset the paving under these two lines is in shade, where neither
        ink holds. They sit on the same pale plate the chips do. */

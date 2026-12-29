@@ -623,7 +623,10 @@ const HAS_ROOM = (() => {
 //                  book-matched. The old room's 19 m wire wall is gone.
 //                  สมาธิ: be still and the painting moves, the line breathes,
 //                  and it can hum, if asked.
-const NON_VERSION = '4.78';
+// 4.79 (2026-12-29) dark-desk labels stay readable during Bangkok daytime:
+//                  room-light .meta ink flip now stays inside data-view="room".
+//                  Cleared the resolved type-scale backlog entry.
+const NON_VERSION = '4.79';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
