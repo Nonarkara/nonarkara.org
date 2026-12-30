@@ -33,8 +33,8 @@ export function shadowMapSizeFor({
   coarsePointer = false,
   detailPreview = false,
 } = {}) {
-  if (deviceMemory <= 4 || coarsePointer) return 1024;
-  return detailPreview && deviceMemory >= 8 ? 4096 : 2048;
+  if (deviceMemory <= 4) return 1024;
+  return detailPreview && !coarsePointer && deviceMemory >= 8 ? 4096 : 2048;
 }
 
 /**

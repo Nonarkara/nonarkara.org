@@ -71,6 +71,15 @@ v3.0–v3.1 shipped real backend organs (fleet history, braind, Worker capture q
 - สมาธิ: a work's `moves` (`water`, `leaves`) says what may move. `BREATH` is 11 s and the CSS line must keep the same time. Sound is off until pressed, then remembered. Reduced motion stops the painting.
 - No trees: he removed them in v4.35.
 
+## Hands and tilt (v4.80, 2026-12-31)
+
+- On a touch screen two sticks do everything: right walks, left looks (`attachStick` in `walk.js`). They show on `body.touch-room`, never by width. A finger on the picture only taps. Desktop is unchanged.
+- The tilt sensor is listened to in one place, `startSkyView` in `app.js`, and only while the sky view is on. Never let it reach the room again; `test-gyro.mjs` and `test-thumbs.mjs` fail if it does.
+- `skyview.js` turns the reading into a direction: the back of the device is where you look. A compass reading is believed only with the device held low or sideways; overhead it may be half a turn out. Sliding a finger lines a star up by hand.
+- The sky view stands 14 m up, clear of the roofs, and is dark at noon: it is a chart, and it says so.
+- Planets are worked out from JPL's mean elements in `astronomy.js`. The Milky Way's place is real; its mottling is drawn.
+- Not yet tried on a real iPad.
+
 ## Conservation law
 
 `visitor experience = host OS XOR guest Pavilion` on first entry; both remain reachable by toggle. Host never loses the all-day OS. Guest never lands in a private dashboard that isn't for them.

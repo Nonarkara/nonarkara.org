@@ -19,8 +19,10 @@
  *      programmatic aim in flight.
  *   2. Aims (LOOK UP, dolly-to-object, travel) ease through the same
  *      state, so there is never a second camera authority.
- *   3. The gyro is an additive OFFSET on top, never a writer — the
- *      phone shifts the window; the finger still owns the frame.
+ *   3. The device's tilt never reaches this file. A tablet that turned
+ *      the room whenever a hand moved was the "glitch"; motion belongs to
+ *      the sky view (skyview.js), which borrows the camera and gives it
+ *      back through adopt().
  */
 
 const PITCH_MAX = 1.55;                 // ±89° — never past vertical
@@ -39,8 +41,6 @@ export class Look {
   constructor(yaw = 0, pitch = 0) {
     this.yaw = yaw;
     this.pitch = pitch;
-    this.gyroYaw = 0;                   // additive device offsets
-    this.gyroPitch = 0;
     this.turnRate = 0;                  // rad/s, from arrows / nav pad
     this.aim = null;                    // {yaw, pitch, k} — programmatic ease
   }
@@ -66,21 +66,20 @@ export class Look {
   cancelAim() { this.aim = null; }
 
   /**
-   * Adopt a direction produced by a temporary camera owner (the truck).
-   * Gyro is already folded into the direction on screen, so subtract its
-   * offsets before storing the base angles. The next tick then returns the
-   * exact same view: ownership changes hands without a one-frame snap.
+   * Adopt a direction produced by a temporary camera owner (the truck, the
+   * sky view). The next tick returns the exact same view: ownership changes
+   * hands without a one-frame snap.
    */
   adopt(yaw, pitch) {
-    this.yaw = yaw - this.gyroYaw;
-    this.pitch = clampPitch(pitch - this.gyroPitch);
+    this.yaw = yaw;
+    this.pitch = clampPitch(pitch);
     this.aim = null;
     this.turnRate = 0;
   }
 
   /**
-   * Integrate one frame. Returns the effective direction (gyro folded
-   * in) which is what the camera is set to — directly, no lag.
+   * Integrate one frame. Returns the direction the camera is set to —
+   * directly, no lag.
    */
   tick(dt) {
     if (this.turnRate) this.yaw += this.turnRate * dt;
@@ -96,10 +95,7 @@ export class Look {
       if (Math.abs(dy) < 0.004 && Math.abs(dp) < 0.004) this.aim = null;
     }
 
-    return {
-      yaw: this.yaw + this.gyroYaw,
-      pitch: clampPitch(this.pitch + this.gyroPitch),
-    };
+    return { yaw: this.yaw, pitch: this.pitch };
   }
 }
 

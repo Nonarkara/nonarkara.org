@@ -78,6 +78,63 @@ export function moonPosition(date) {
   return { raHours: wrap(ra * R2D, 360) / 15, decDeg: dec * R2D };
 }
 
+/**
+ * The five planets an eye can find. Mean orbital elements at J2000 and their
+ * drift per century (E. M. Standish, JPL, valid 1800-2050): a, e, inclination,
+ * mean longitude, longitude of perihelion, longitude of node. Good to a few
+ * arc minutes, which is thinner than the ring drawn round a finger's error.
+ */
+const ORBITS = {
+  Earth:   [[1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0], [0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0]],
+  Mercury: [[0.38709927, 0.20563593, 7.00497902, 252.25032350, 77.45779628, 48.33076593], [0.00000037, 0.00001906, -0.00594749, 149472.67411175, 0.16047689, -0.12534081]],
+  Venus:   [[0.72333566, 0.00677672, 3.39467605, 181.97909950, 131.60246718, 76.67984255], [0.00000390, -0.00004107, -0.00078890, 58517.81538729, 0.00268329, -0.27769418]],
+  Mars:    [[1.52371034, 0.09339410, 1.84969142, -4.55343205, -23.94362959, 49.55953891], [0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343]],
+  Jupiter: [[5.20288700, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909], [-0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106]],
+  Saturn:  [[9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448], [-0.00125060, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794]],
+};
+// Brightness at one astronomical unit from both the Sun and the eye, and how
+// it falls as the lit side turns away (Astronomical Almanac, 1984; i in
+// degrees). Saturn is given without its rings, which can add most of a step.
+const PLANET_V = {
+  Mercury: (i) => -0.42 + 0.0380 * i - 0.000273 * i * i + 0.000002 * i ** 3,
+  Venus: (i) => -4.40 + 0.0009 * i + 0.000239 * i * i - 0.00000065 * i ** 3,
+  Mars: (i) => -1.52 + 0.016 * i,
+  Jupiter: (i) => -9.40 + 0.005 * i,
+  Saturn: () => -8.88,
+};
+export const PLANETS = Object.keys(PLANET_V);
+
+function heliocentric(name, T) {
+  const [e0, rate] = ORBITS[name];
+  const [a, e, inc, L, peri, node] = e0.map((v, i) => v + rate[i] * T);
+  const M = wrap(L - peri, 360) * D2R;
+  let E = M;
+  for (let i = 0; i < 8; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const w = (peri - node) * D2R, n = node * D2R, i = inc * D2R;
+  const u = x * Math.cos(w) - y * Math.sin(w), v = x * Math.sin(w) + y * Math.cos(w);
+  return [
+    u * Math.cos(n) - v * Math.sin(n) * Math.cos(i),
+    u * Math.sin(n) + v * Math.cos(n) * Math.cos(i),
+    v * Math.sin(i),
+  ];
+}
+
+export function planetPosition(name, date) {
+  const T = daysSinceJ2000(date) / 36525;
+  const p = heliocentric(name, T), s = heliocentric('Earth', T);
+  const [x, y, z] = p.map((v, i) => v - s[i]);
+  const eps = 23.43928 * D2R;
+  const ye = y * Math.cos(eps) - z * Math.sin(eps), ze = y * Math.sin(eps) + z * Math.cos(eps);
+  const far = Math.hypot(x, y, z), sun = Math.hypot(...p);
+  const turned = Math.acos(clamp((p[0] * x + p[1] * y + p[2] * z) / (sun * far), -1, 1)) * R2D;
+  return {
+    raHours: wrap(Math.atan2(ye, x) * R2D, 360) / 15,
+    decDeg: Math.asin(ze / far) * R2D,
+    mag: PLANET_V[name](turned) + 5 * Math.log10(sun * far),
+  };
+}
+
 export const sunHorizontal = (date, lat, lon) => {
   const p = sunPosition(date);
   return altAz(p.raHours, p.decDeg, lat, lon, date);

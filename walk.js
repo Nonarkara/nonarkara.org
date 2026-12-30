@@ -358,43 +358,46 @@ export class Walk {
 
 /**
  * The on-screen thumbstick. Phones have no WASD, and a d-pad of buttons
- * is miserable — a stick you can put your thumb anywhere on the left
- * half and drag is the only control that works one-handed.
+ * is miserable. Reports -1..1 on each axis while held and zero on release.
  */
-export function attachStick(walk, root = document.body) {
+export function attachStick({ label, side = 'right', onMove, onStart, root = document.body }) {
   const el = document.createElement('div');
-  el.className = 'walk-stick';
-  el.innerHTML = '<div class="walk-stick-base"><div class="walk-stick-knob"></div></div>';
+  el.className = `walk-stick${side === 'left' ? ' look' : ''}`;
+  el.innerHTML = `<div class="walk-stick-base"><div class="walk-stick-knob" data-i18n="${label}"></div></div>`;
   root.appendChild(el);
   const base = el.querySelector('.walk-stick-base');
   const knob = el.querySelector('.walk-stick-knob');
-  const R = 46;
+  const R = 40, REST = 0.12;
   let id = null;
 
   const set = (dx, dy) => {
     knob.style.transform = `translate(${dx * R}px, ${dy * R}px)`;
-    walk.stick = (dx || dy) ? { dx, dy } : null;
+    // A resting thumb trembles. Inside the rest nothing moves, and the
+    // travel starts from zero at its edge rather than with a jolt.
+    const m = Math.hypot(dx, dy), k = m > REST ? (m - REST) / (1 - REST) / m : 0;
+    onMove(dx * k, dy * k);
   };
 
   base.addEventListener('pointerdown', (e) => {
-    id = e.pointerId; base.setPointerCapture(id); e.preventDefault();
-    // Touching the stick is the request to move — no mode to discover.
-    if (!walk.enabled) {
-      walk.enabled = true;
-      walk.teleport(walk.camera.position.x, walk.camera.position.z);
-    }
+    if (id !== null) return;           // one thumb per stick
+    id = e.pointerId; e.preventDefault();
+    try { base.setPointerCapture(id); } catch (_) {}
+    onStart?.();
   });
   base.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
     const r = base.getBoundingClientRect();
-    let dx = (e.clientX - (r.left + r.width / 2)) / R;
-    let dy = (e.clientY - (r.top + r.height / 2)) / R;
-    const m = Math.hypot(dx, dy);
-    if (m > 1) { dx /= m; dy /= m; }
-    set(dx, dy);
+    const dx = (e.clientX - (r.left + r.width / 2)) / R;
+    const dy = (e.clientY - (r.top + r.height / 2)) / R;
+    const m = Math.max(1, Math.hypot(dx, dy));
+    set(dx / m, dy / m);
   });
-  const end = (e) => { if (e.pointerId === id) { id = null; set(0, 0); } };
-  base.addEventListener('pointerup', end);
-  base.addEventListener('pointercancel', end);
+  // iPadOS takes a finger back without a pointerup: a system swipe, a turn
+  // of the screen, another app. Every one of those lets go of the stick.
+  const drop = () => { id = null; set(0, 0); };
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    base.addEventListener(n, (e) => { if (e.pointerId === id) drop(); });
+  }
+  for (const n of ['blur', 'stick-release', 'orientationchange']) window.addEventListener(n, drop);
   return el;
 }

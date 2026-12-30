@@ -20,8 +20,10 @@ export function preferredPixelRatio({
 
   let cap = 2;
   if (memory <= 2) cap = 1.25;
-  else if ((coarsePointer && memory <= 4) || cssPixels > 1_100_000) cap = 1.5;
-  else if (coarsePointer && cssPixels > 650_000) cap = 1.75;
+  else if (coarsePointer && memory <= 4) cap = 1.5;
+  // A tablet is held closer than a laptop and has the graphics for it. The
+  // controller below takes it back within seconds on one that does not.
+  else if (cssPixels > 1_100_000) cap = coarsePointer ? 1.75 : 1.5;
 
   // Detail is a pixel budget, so it rounds down to stay inside it.
   if (detailPreview && !coarsePointer && memory >= 8) {

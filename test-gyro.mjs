@@ -1,162 +1,122 @@
-// The pitch mappings, checked against how a phone is actually held.
-//
-// Two systems read deviceorientation: the SKY's absolute pitch
-// (pitchFromBeta) and the ROOM's additive look offset (gyroOffsets).
-// They must agree about which way is up, and the room's must never be
-// able to pin the camera at the zenith — that was the reported bug:
-// "I have to put the phone parallel to the floor to navigate."
-import assert from 'node:assert';
+// The device's tilt: what it may do, and whether it points at the right star.
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { SkyView, anglesOf, deviceQuat } from './skyview.js';
+import { altAz, planetPosition, sunPosition } from './astronomy.js';
 
-// ── Mirror of pitchFromBeta (the sky) ─────────────────────────
-function pitchFromBeta(beta, gamma, screenAngle = 0) {
-  let b = beta;
-  if (screenAngle === 90) b = -gamma;
-  else if (screenAngle === -90 || screenAngle === 270) b = gamma;
-  const deg = 90 - b;
-  return Math.max(-85, Math.min(89, deg)) * Math.PI / 180;
+const DEG = 180 / Math.PI;
+const near = (a, b, tol, why) => {
+  const d = Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  assert(d <= tol, `${why}: wanted ${b}, got ${a.toFixed(2)}`);
+};
+// Where the back of the device points: compass bearing, height, lean.
+const aim = (a, b, g, s = 0) => {
+  const v = anglesOf(deviceQuat(a, b, g, s));
+  return { az: (-v.yaw * DEG + 360) % 360, alt: v.pitch * DEG, roll: v.roll * DEG };
+};
+
+// Portrait. Upright looks at the horizon; tipping the top back toward you
+// raises the view. This is the sign the site had upside down.
+near(aim(0, 90, 0).alt, 0, 0.01, 'upright is the horizon');
+near(aim(0, 90, 0).az, 0, 0.01, 'facing north');
+near(aim(270, 90, 0).az, 90, 0.01, 'turned to the east');
+near(aim(0, 135, 0).alt, 45, 0.01, 'tipped back looks up');
+near(aim(0, 135, 0).az, 0, 0.01, 'and still north');
+near(aim(0, 180, 0).alt, 90, 0.01, 'overhead, glass down, is the zenith');
+near(aim(0, 0, 0).alt, -90, 0.01, 'flat on a table looks at the table');
+near(aim(0, 90, 0).roll, 0, 0.01, 'upright is level');
+
+// Landscape, both ways round: the picture stays level and still rises.
+// Turned a quarter anticlockwise the glass faces gamma -90; 45 past it is up.
+for (const [g, s] of [[-90, 90], [90, -90], [90, 270]]) {
+  near(aim(0, 0, g, s).alt, 0, 0.01, `landscape ${s} upright is the horizon`);
+  near(aim(0, 0, g, s).roll, 0, 0.01, `landscape ${s} is level`);
+}
+for (const v of [[0, 0, -135, 90], [180, 180, 45, 90]]) {      // the same pose, spelled both ways browsers do
+  near(aim(...v).alt, 45, 0.01, 'landscape tipped back looks up');
+  near(aim(...v).roll, 0, 0.01, 'landscape tipped back is level');
 }
 
-// ── Mirror of gyroOffsets (the room) ──────────────────────────
-const GYRO_HOLD_DEG = 72, GYRO_GAIN = 0.85, GYRO_MAX_DEG = 40, GYRO_DEADZONE_DEG = 2.5;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-function gyroOffsets(beta, gamma, screenAngle = 0, zeroDeg = GYRO_HOLD_DEG) {
-  let pitchAxis = beta, rollAxis = gamma;
-  if (screenAngle === 90) { pitchAxis = -gamma; rollAxis = beta; }
-  else if (screenAngle === -90 || screenAngle === 270) { pitchAxis = gamma; rollAxis = -beta; }
-  let dPitch = zeroDeg - pitchAxis;
-  dPitch = Math.abs(dPitch) < GYRO_DEADZONE_DEG ? 0
-    : dPitch - Math.sign(dPitch) * GYRO_DEADZONE_DEG;
-  const raw = dPitch * GYRO_GAIN;
-  let pitchDeg = raw;
-  if (Math.abs(raw) > GYRO_MAX_DEG) {
-    pitchDeg = Math.sign(raw) * Math.min(GYRO_MAX_DEG + (Math.abs(raw) - GYRO_MAX_DEG) * 0.8, 85);
-  }
-  const pitch = pitchDeg * Math.PI / 180;
-  const yaw = clamp(rollAxis / 35, -1, 1) * 0.42;
-  return { pitch, yaw };
-}
-const deg = (r) => r * 180 / Math.PI;
+const settle = (v) => { let a; for (let i = 0; i < 400; i++) a = v.tick(1 / 60); return { az: (-a.yaw * DEG + 720) % 360, alt: a.pitch * DEG }; };
+const ios = (alpha, beta, heading, gamma = 0) => ({ alpha, beta, gamma, webkitCompassHeading: heading, webkitCompassAccuracy: 10 });
 
-// ── THE SKY: the three positions that matter ──────────────────
-assert(Math.abs(deg(pitchFromBeta(90, 0))) < 1,
-  `phone upright must look at the horizon, got ${deg(pitchFromBeta(90, 0)).toFixed(0)}°`);
-assert(deg(pitchFromBeta(0, 0)) > 85,
-  `phone flat must look straight up, got ${deg(pitchFromBeta(0, 0)).toFixed(0)}°`);
-assert(deg(pitchFromBeta(140, 0)) < -30,
-  `phone tipped down must look at the ground, got ${deg(pitchFromBeta(140, 0)).toFixed(0)}°`);
-
-// Monotonic: tilting up must never look further down.
+// An iPad's alpha starts anywhere; its compass says where north is.
 {
-  let prev = -Infinity;
-  for (let b = 170; b >= 0; b -= 10) {
-    const p = deg(pitchFromBeta(b, 0));
-    assert(p >= prev - 0.001, `pitch must rise as beta falls (beta ${b})`);
-    prev = p;
-  }
+  const v = new SkyView();
+  v.start(0, 1);
+  v.read(ios(200, 45, 90));            // held low, top edge toward the east
+  v.read(ios(200, 140, 270));          // raised overhead: the compass now flips
+  const a = settle(v);
+  near(a.az, 90, 0.5, 'north survives a flipped compass overhead');
+  near(a.alt, 50, 0.5, 'fifty degrees up');
+  v.nudge(-10 / DEG);
+  near(settle(v).az, 100, 0.5, 'a finger can line a star up');
 }
-{
-  const p = deg(pitchFromBeta(0, -90, 90));
-  assert(Math.abs(p) < 5, `landscape upright must look at the horizon, got ${p.toFixed(0)}°`);
+{ // Switched on already held overhead: no guess, ask, then get it right.
+  const v = new SkyView();
+  v.start(-30 / DEG, 1);
+  v.read(ios(200, 140, 270), 0, -30 / DEG);
+  assert(v.lost, 'an overhead compass reading is not believed');
+  near(settle(v).az, 30, 0.5, 'the view stays where it was meanwhile');
+  v.read(ios(200, 40, 90));
+  assert(!v.lost);
+  v.read(ios(200, 140, 270));
+  near(settle(v).az, 90, 0.5, 'and north is found when it is lowered');
 }
-for (const [b, g] of [[-180, 0], [180, 0], [0, 0], [360, 0]]) {
-  const p = deg(pitchFromBeta(b, g));
-  assert(p <= 89.001 && p >= -85.001, `pitch ${p.toFixed(0)}° out of range for beta ${b}`);
+{ // The compass is not awake for the first readings: say so, do not pretend.
+  const v = new SkyView();
+  v.start(-30 / DEG, 1);
+  v.read({ ...ios(200, 140, 0), webkitCompassAccuracy: -1 }, 0, -30 / DEG);
+  v.read(ios(200, 140, 270));
+  assert(v.lost, 'a sleeping compass is a guess, and is called one');
+  v.read(ios(200, 40, 90));
+  assert(!v.lost);
 }
-
-// ── THE ROOM: the natural hold IS level ───────────────────────
-// This is the whole bug in one assertion. A phone held the way people
-// hold phones must leave the camera alone.
-{
-  const p = deg(gyroOffsets(GYRO_HOLD_DEG, 0).pitch);
-  assert(Math.abs(p) < 0.001,
-    `the natural hold must be level, got ${p.toFixed(1)}°`);
-  for (const b of [66, 69, 72, 75, 78]) {
-    const q = deg(gyroOffsets(b, 0).pitch);
-    assert(Math.abs(q) < 6,
-      `a normal hold (beta ${b}) must stay near level, got ${q.toFixed(1)}°`);
-  }
+{ // Android: the absolute stream wins and the relative one is ignored.
+  const v = new SkyView();
+  v.start(0, 0);
+  v.read({ alpha: 270, beta: 120, gamma: 0, absolute: true });
+  v.read({ alpha: 10, beta: 120, gamma: 0, absolute: false });
+  near(settle(v).az, 90, 0.5, 'absolute alpha is north already');
 }
-
-// Direction agrees with the sky: flat = up, tipped over = down.
-assert(deg(gyroOffsets(20, 0).pitch) > 20, 'tilting the phone flat looks up');
-assert(deg(gyroOffsets(110, 0).pitch) < -20, 'tipping the phone down looks down');
-
-// The gyro still cannot RUN AWAY — the bound moved from ±40° to ±85° so a
-// deliberate full tilt can reach the sky and the ground (the Pokémon-Go
-// rule, below), but it can never flip past vertical, and inside a natural
-// hold (±40°) nothing changed: the finger always has somewhere to go.
-for (let b = -180; b <= 180; b += 5) {
-  for (const g of [-90, -45, 0, 45, 90]) {
-    const p = deg(gyroOffsets(b, g).pitch);
-    assert(p <= 85.001 && p >= -85.001,
-      `gyro pitch ${p.toFixed(0)}° escaped the hard bound at beta ${b}`);
-    assert(Math.abs(gyroOffsets(b, g).yaw) <= 0.421, 'gyro yaw escaped its clamp');
-  }
+{ // No compass: begin where the visitor was looking.
+  const v = new SkyView();
+  v.start(-75 / DEG, 1);
+  v.read({ alpha: 33, beta: 130, gamma: 0 }, 0, -75 / DEG);
+  near(settle(v).az, 75, 0.5, 'no compass, no jump');
+  assert.equal(new SkyView().read({ alpha: null, beta: null, gamma: null }), false, 'a desktop\'s empty event is not a sensor');
 }
-
-// A walking hand jitters a couple of degrees; that must read as nothing.
-for (const b of [GYRO_HOLD_DEG - 2, GYRO_HOLD_DEG, GYRO_HOLD_DEG + 2]) {
-  assert(gyroOffsets(b, 0).pitch === 0, `deadzone must swallow ${b - GYRO_HOLD_DEG}° of tremor`);
-}
-
-// Recentring: any plausible hold can become the new level, and then the
-// same hold reads as level.
-for (const held of [55, 62, 72, 84, 95]) {
-  const p = deg(gyroOffsets(held, 0, 0, held).pitch);
-  assert(Math.abs(p) < 0.001, `recentre at ${held}° must make it level`);
+{ // Off, it owns nothing, and a lean eases away rather than snapping.
+  const v = new SkyView();
+  assert.equal(v.tick(1 / 60), null);
+  v.roll = 1; v.tick(1 / 60);
+  assert(v.roll < 1 && v.roll > 0.8);
 }
 
-// Monotonic in the room too, over the usable band.
-{
-  let prev = -Infinity;
-  for (let b = 130; b >= 10; b -= 5) {
-    const p = deg(gyroOffsets(b, 0).pitch);
-    assert(p >= prev - 0.001, `room pitch must rise as beta falls (beta ${b})`);
-    prev = p;
-  }
-}
+// The planets, against days everybody watched.
+const apart = (p, q) => {
+  const [a, d, b, e] = [p.raHours * 15 / DEG, p.decDeg / DEG, q.raHours * 15 / DEG, q.decDeg / DEG];
+  return Math.acos(Math.min(1, Math.sin(d) * Math.sin(e) + Math.cos(d) * Math.cos(e) * Math.cos(a - b))) * DEG;
+};
+const on = (iso) => new Date(iso);
+let t = on('2020-12-21T18:20Z');
+assert(apart(planetPosition('Jupiter', t), planetPosition('Saturn', t)) < 0.2, 'the great conjunction of 2020');
+t = on('2012-06-06T01:30Z');
+assert(apart(planetPosition('Venus', t), sunPosition(t)) < 0.5, 'the transit of Venus');
+t = on('2019-11-11T15:20Z');
+assert(apart(planetPosition('Mercury', t), sunPosition(t)) < 0.6, 'the transit of Mercury');
+t = on('2018-07-27T05:00Z');
+assert(apart(planetPosition('Mars', t), sunPosition(t)) > 172, 'Mars opposite the Sun');
+assert(planetPosition('Mars', t).mag < -2, 'and as bright as it was that summer');
+for (let d = 0; d < 700; d += 7) assert(planetPosition('Venus', new Date(+t + d * 864e5)).mag > -5, 'Venus is never brighter than it is');
+assert(Number.isFinite(altAz(planetPosition('Saturn', t).raHours, 0, 13.7, 100.5, t).alt));
 
-// Landscape: the pitch axis follows the screen, both systems the same way.
-{
-  const p = deg(gyroOffsets(0, -GYRO_HOLD_DEG, 90).pitch);
-  assert(Math.abs(p) < 0.001, `landscape natural hold must be level, got ${p.toFixed(1)}°`);
-}
+// Motion is wired in one place, behind the switch, and asked for in the press.
+const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+assert.equal((app.match(/addEventListener\(m, onAttitude/g) || []).length, 1);
+assert(!/addEventListener\(['"]deviceorientation/.test(app), 'nothing else may listen to the tilt');
+assert.equal((app.match(/DeviceOrientationEvent\.requestPermission\(\)/g) || []).length, 1);
+const start = app.slice(app.indexOf('async function startSkyView'), app.indexOf('requestPermission()'));
+assert(!/await(?! DeviceOrientationEvent)/.test(start), 'Safari refuses a request that waited for anything first');
 
-// The calibrated mapping is only useful if the production input path
-// actually subscribes after the user's permission gesture.
-{
-  const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
-  assert(app.includes("window.addEventListener('deviceorientation', onDeviceOrientation, true)"),
-    'enableGyro must subscribe to device orientation');
-  assert(app.includes('DeviceOrientationEvent.requestPermission()'),
-    'iOS gyro permission stays inside the user gesture path');
-}
-
-console.log('gyro: all checks passed · natural hold = level · windowed at ±40°, full tilt reaches ±85° · recentre works · sky agrees');
-
-// ── The Pokémon-Go rule: a decisive tilt actually reaches the sky ─────
-// The room window still owns natural holds, but past the window the tilt
-// keeps going, so the planetarium (which engages past ~45° of pitch) is
-// reachable by raising the phone — and the ground by pointing at it.
-{
-  // small tilts: unchanged window behaviour, gain 0.85
-  const small = deg(gyroOffsets(60, 0).pitch);           // 12° up minus deadzone
-  assert(Math.abs(small - (12 - 2.5) * 0.85) < 0.01,
-    `inside the window the gain must be untouched, got ${small.toFixed(2)}°`);
-  // full tilt up (phone flat overhead, beta 0): must clear the 45° sky gate
-  const up = deg(gyroOffsets(0, 0).pitch);
-  assert(up > 45, `full tilt up must reach the sky (>45°), got ${up.toFixed(1)}°`);
-  assert(up <= 85, `tilt authority must stay bounded (<=85°), got ${up.toFixed(1)}°`);
-  // full tilt down (beta 150): must clear the ground gate the same way
-  const down = deg(gyroOffsets(150, 0).pitch);
-  assert(down < -45, `full tilt down must reach the ground (<-45°), got ${down.toFixed(1)}°`);
-  // monotonic through the window boundary — no kink a hand can feel
-  let prev = -Infinity;
-  for (let b = 150; b >= 0; b -= 5) {
-    const v = deg(gyroOffsets(b, 0).pitch);
-    assert(v >= prev - 0.001, `pitch must rise smoothly as the phone tilts up (beta ${b})`);
-    prev = v;
-  }
-}
-console.log('gyro reach: tilt-to-sky and tilt-to-ground assertions pass');
+console.log('tilt: portrait, landscape, overhead, compass flip, no compass, planets — all point where they should');

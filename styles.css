@@ -1204,7 +1204,6 @@
        delay leaves them floating over the dashboard during handoff. */
     body[data-view="plan"] .room-hud,
     body[data-view="plan"] .discover-toast,
-    body[data-view="plan"] .tilt-hint,
     body[data-view="plan"] .intent-line,
     body[data-view="plan"] .shortcut-hints,
     body[data-view="plan"] .walk-stick,
@@ -1678,7 +1677,6 @@
        row of the wall. Same rule as the plan view. */
     body[data-view="ioc"] .room-hud,
     body[data-view="ioc"] .discover-toast,
-    body[data-view="ioc"] .tilt-hint,
     body[data-view="ioc"] .intent-line,
     body[data-view="ioc"] .shortcut-hints,
     body[data-view="ioc"] .walk-stick,
@@ -2128,42 +2126,6 @@
         font-size: var(--t-micro);
         gap: 0.35rem;
       }
-    }
-
-    /* Tilt-to-look hint — fades in 1s after entering room, fades out 4s later */
-    .tilt-hint {
-      position: fixed;
-      bottom: calc(140px + var(--sab));
-      left: 50%; transform: translateX(-50%);
-      display: inline-flex; gap: 0.6rem; align-items: center;
-      padding: 0.55rem 1rem;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      color: var(--fg);
-      font-family: 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
-      font-size: var(--t-micro);
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      pointer-events: none;
-      z-index: 27;
-      opacity: 0;
-      transition: opacity 0.5s ease;
-      white-space: nowrap;
-    }
-    .tilt-hint.show { opacity: 0.92; }
-    .tilt-hint-glyph {
-      font-size: var(--t-body);
-      color: var(--amber);
-      animation: tilt-wobble 1.6s ease-in-out infinite;
-      display: inline-block;
-      transform-origin: center;
-    }
-    @keyframes tilt-wobble {
-      0%, 100% { transform: rotate(-18deg); }
-      50%      { transform: rotate(18deg); }
-    }
-    @media (max-width: 600px) {
-      .tilt-hint { font-size: var(--t-micro); padding: 0.5rem 0.85rem; }
     }
 
     /* ── Intent line: top-center, click-to-edit, persists per day ── */
@@ -2766,7 +2728,7 @@ body[data-door="open"] .menu-btn,
 body[data-door="open"] .view-toggle,
 body[data-door="open"] .sky-hint,
 body[data-door="open"] .ground-hint,
-body[data-door="open"] .tilt-hint,
+body[data-door="open"] .walk-stick,
 body[data-door="open"] .shortcut-hints,
 body[data-door="open"] .overlay .brand,
 body[data-door="open"] .overlay .caption,
@@ -3793,11 +3755,9 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
        only when the truck is within reach; SHOOT only with a ball in
        your hands. Desktop keeps them on the right rail; the phone block
        above moves LEVEL over the stick. */
-    .level-chip, .drive-chip, .shoot-chip { display: none; }
-    body[data-gyro="1"][data-view="room"] .level-chip,
+    .drive-chip, .shoot-chip { display: none; }
     body[data-near-truck="1"][data-view="room"] .drive-chip,
     body[data-holding="1"][data-view="room"] .shoot-chip { display: inline-flex; }
-    .level-chip  { top: calc(150px + var(--sat)); }
     .drive-chip  { top: calc(198px + var(--sat)); }
     .shoot-chip  { top: calc(246px + var(--sat)); }
     .shoot-chip  { color: var(--amber); border-color: var(--amber); }
@@ -3832,34 +3792,39 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
        you still need it to click a TV. */
     body.walking.pointer-locked { cursor: none; }
 
-    /* The stick is on the RIGHT because most people are right-handed and
-       the dominant thumb should own movement — the reported complaint,
-       and the same reasoning every console controller settled on. The
-       left thumb keeps the cheap taps (PLAN, MENU), which moved over to
-       make room; see the phone block below for the whole reshuffle. */
+    /* Two sticks: the right thumb walks, the left thumb looks. They exist on
+       every touch screen, whatever its width: hiding them above 900px left
+       a tablet on its side with no way to move at all. */
     .walk-stick {
       position: fixed;
-      right: 22px; bottom: 90px;
+      right: calc(22px + var(--sar)); bottom: calc(84px + var(--sab));
       z-index: 60;
-      opacity: 0; pointer-events: none;
-      transition: opacity 0.18s ease-out;
+      display: none;
     }
-    .walk-stick.in { opacity: 1; pointer-events: auto; }
+    .walk-stick.look { right: auto; left: calc(22px + var(--sal)); }
+    body.touch-room[data-view="room"] .walk-stick { display: block; }
+    /* The device is the camera, or the truck is: nothing to push. */
+    body.touch-room[data-skyview="on"] .walk-stick,
+    body.touch-room.driving .walk-stick.look { display: none; }
     .walk-stick-base {
-      width: 116px; height: 116px;
-      border: 1px solid var(--line);
+      width: 112px; height: 112px;
+      border: 1px solid rgba(245, 245, 240, 0.7);
+      background: rgba(10, 14, 20, 0.45);
       border-radius: 50%;              /* a true circle — the one shape allowed to round */
       display: flex; align-items: center; justify-content: center;
       touch-action: none;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
     }
     .walk-stick-knob {
-      width: 42px; height: 42px;
-      border: 1px solid var(--amber);
+      width: 48px; height: 48px;
+      border: 1px solid #f59e0b;
       border-radius: 50%;
-      transition: transform 0.06s linear;
+      background: rgba(10, 14, 20, 0.82); color: #f5f5f0;
+      display: flex; align-items: center; justify-content: center;
+      font: var(--t-micro)/1 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
+      text-transform: uppercase; pointer-events: none;
     }
-    @media (min-width: 900px) { .walk-stick { display: none; } }
 
     /* WALKING CONTROLS — always present in the room, not a mode you have
        to discover. Hold the big one to walk; the arrows turn you on the
@@ -3983,12 +3948,6 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
         bottom: calc(146px + var(--sab)); top: auto;
         transform: none;
       }
-      /* RECENTRE sits under the stick's thumb, where a hand already is. */
-      body[data-view="room"] .level-chip {
-        right: calc(22px + var(--sar)); left: auto;
-        bottom: calc(216px + var(--sab)); top: auto;
-      }
-
       /* The phone top strip, measured at 390px and resolved so no edge
          lands on another element:
          — the left cluster wraps to a second row (identity/time above,
@@ -4433,37 +4392,85 @@ body[data-mode="guest"] .plan-card-guest:focus-visible {
     }
 
     /* ── One control per job ─────────────────────────────────────
-       The arrow pad is gone; the joystick is movement, the screen is
-       looking, tilt is the window. LOOK UP / LOOK DOWN survive only as
-       bare chevrons, and only where the gyro is denied or absent —
-       everywhere else, looking up is how you reach the sky. */
-    @media (pointer: coarse) {
-      body[data-view="room"] .walk-stick.in { display: block; }
-    }
-    /* Hidden everywhere by default now… */
+       The arrow pad is gone. The sticks move and look; looking up is how
+       you reach the sky. The old LOOK UP / LOOK DOWN buttons stay hidden. */
     body[data-view="room"] .sky-hint,
-    body[data-view="room"] .ground-hint {
-      display: none !important;
+    body[data-view="room"] .ground-hint { display: none !important; }
+
+    /* ── Touch room ──────────────────────────────────────────────
+       A thumb in each bottom corner, one row of buttons under them, and
+       nothing a keyboard needs. The same arrangement on a phone and on a
+       tablet, so neither has a control lying on top of another. */
+    body.touch-room[data-view="room"] .shortcut-hints { display: none; }
+    body.touch-room[data-view="room"] :is(.menu-btn, .view-toggle, #discover-chip) {
+      right: auto; top: auto; transform: none;
+      bottom: calc(18px + var(--sab));
+      height: 44px; min-width: 0; padding: 0; justify-content: center;
     }
-    /* …except on a touch device whose motion sensors are dead. */
-    @media (pointer: coarse) {
-      body[data-nogyro="1"][data-view="room"] .sky-hint,
-      body[data-nogyro="1"][data-view="room"] .ground-hint {
-        display: inline-flex !important;
-        opacity: 1;
-        right: 18px; left: auto;
-        width: 48px; min-width: 48px; height: 48px;
-        padding: 0;
-        justify-content: center;
-        border-radius: 50%;            /* a true circle — allowed */
-        font-size: var(--t-body);
+    body.touch-room[data-view="room"] .menu-btn { left: calc(14px + var(--sal)); width: 44px; font-size: 0; gap: 0; }
+    body.touch-room[data-view="room"] .menu-btn::before { font-size: var(--t-title); }
+    body.touch-room[data-view="room"] .view-toggle { left: calc(66px + var(--sal)); width: 72px; letter-spacing: 0.08em; }
+    body.touch-room[data-view="room"] .ioc-toggle { left: calc(146px + var(--sal)); width: 64px; }
+    body.touch-room[data-view="room"] #discover-chip { left: calc(218px + var(--sal)); width: 88px; letter-spacing: 0.04em; }
+    body.touch-room[data-view="room"] .overlay .hint {
+      left: calc(20px + var(--sal)); bottom: calc(212px + var(--sab)); max-width: min(60vw, 46ch);
+    }
+    @media (max-width: 640px) {
+      body.touch-room[data-view="room"] .overlay .meta {
+        left: calc(20px + var(--sal)); right: 160px; bottom: auto; top: calc(150px + var(--sat));
+        justify-content: flex-start;
       }
-      body[data-nogyro="1"][data-view="room"] .sky-hint    { bottom: 224px; }
-      body[data-nogyro="1"][data-view="room"] .ground-hint { bottom: 166px; }
-      /* Chevron only — the words were the clutter. */
-      body[data-nogyro="1"] .sky-hint [data-i18n],
-      body[data-nogyro="1"] .ground-hint [data-i18n] { display: none; }
     }
+
+    /* At the wheel the left thumb is free, so the truck's switches go there. */
+    body.touch-room.driving :is(.cv-chip, .auto-chip, .view-chip) { left: calc(14px + var(--sal)); right: auto; }
+    body.touch-room:is([data-sky="on"], [data-ground="on"]) :is(.drive-chip, .shoot-chip) { display: none; }
+    @media (max-height: 500px) {
+      body.touch-room[data-view="room"] :is(.drive-chip, .shoot-chip) { top: auto; bottom: calc(118px + var(--sab)); right: calc(150px + var(--sar)); }
+    }
+    /* The map's caption stands above the thumbs. */
+    @media (max-width: 1000px) { body.touch-room .ground-cap { bottom: calc(212px + var(--sab)); } }
+
+    /* The switch between the joystick and the real sky. */
+    .sky-window {
+      display: none;
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: calc(96px + var(--sab));
+      width: max-content; max-width: calc(100vw - 292px);
+      flex-direction: column; align-items: center; gap: 10px;
+    }
+    body.touch-room .sky-window { display: flex; }
+    body[data-skyview="on"] .sky-window { max-width: calc(100vw - 40px); }
+    .sky-note { margin: 0; font-size: var(--t-micro); line-height: 1.6; text-align: center; max-width: 44ch; }
+    .sky-note:empty { display: none; }
+    .sky-track {
+      pointer-events: auto;
+      min-height: 44px; padding: 0 18px;
+      background: rgba(10, 14, 20, 0.82); border: 1px solid #f59e0b; color: #e6edf3;
+      font: var(--t-micro)/1.4 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', monospace;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    :lang(th) .sky-track, :lang(zh) .sky-track { letter-spacing: 0; }
+    @media (max-width: 640px) {
+      .sky-window, body[data-skyview="on"] .sky-window { max-width: calc(100vw - 40px); }
+      .sky-window { bottom: calc(214px + var(--sab)); }
+      body[data-skyview="on"] .sky-window { bottom: calc(96px + var(--sab)); }
+    }
+    body[data-skyview="on"] .lang { display: none; }
+    /* The name of what you point at stands under it, not on it. */
+    body[data-skyview="on"] .sky-star { top: calc(50% + 34px); }
+    /* Hold it low and pale hills come up behind the words. */
+    body[data-skyview="on"] :is(#sky-hud .sky-top > *, #sky-ask, .sky-note:not(:empty), .sky-star:not(:empty), #sky-exit) { background: rgba(10, 14, 20, 0.82); padding: 3px 6px; }
+    body[data-skyview="on"] #sky-hud .sky-star { left: 50%; right: auto; width: max-content; transform: translate(-50%, -50%); }
+    @media (max-height: 500px) {
+      body[data-skyview="on"] .sky-star { top: calc(50% + 14px); }
+      body[data-skyview="on"] .sky-window { bottom: calc(80px + var(--sab)); gap: 6px; }
+      .sky-note { max-width: none; }
+    }
+    /* The chart is dark at noon too, so its ink is light at noon too. */
+    body[data-sky="on"][data-skyview="on"][data-room-light="1"] .sky-hud :is(.sky-star, .sky-top, .sky-top *, .place-ask, .place-ask *, .sky-exit, .sky-exit *) { color: #e6edf3; }
+    body[data-sky="on"][data-room-light="1"]:not([data-skyview="on"]) .sky-note { color: #14181d; }
 
 /* ── THE OUTLINE ───────────────────────────────────────────────────
    The site is a document: a pavilion, a desk, a wall. A document with
@@ -4665,7 +4672,6 @@ h2.plan-section-label,
 /* The chip joins the right rail as its own row, and the contextual
    chips below it move down to keep the column free of collisions. */
 .sun-chip { top: calc(150px + var(--sat)); }
-.level-chip  { top: calc(194px + var(--sat)); }
 .drive-chip  { top: calc(242px + var(--sat)); }
 .shoot-chip  { top: calc(290px + var(--sat)); }
 

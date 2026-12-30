@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import {
   altAz, daysSinceJ2000, gmst, lst, moonPhase, moonPosition,
-  sunPosition,
+  PLANETS, planetPosition, sunPosition,
 } from './astronomy.js';
 
 export { altAz, daysSinceJ2000, gmst, lst, moonPhase, moonPosition, sunPosition };
@@ -253,6 +253,69 @@ function starSprite(THREE) {
   return _starSprite;
 }
 
+/**
+ * The Milky Way, where it really is: a strip of sky in galactic coordinates,
+ * thirty degrees either side of the plane, brightest toward the centre in
+ * Sagittarius and split by the Great Rift from there to Cygnus. The place and
+ * the shape are measured; the mottling inside it is drawn, not photographed.
+ */
+function makeMilkyWay(THREE, radius) {
+  const W = 1024, H = 192, SPAN = 30 * D2R;
+  const cell = (x, y) => { const s = Math.sin((((x % 256) + 256) % 256) * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x, y, period) => {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+    const p = (a) => ((a % period) + period) % period;      // the strip closes on itself
+    const fu = u * u * (3 - 2 * u), fv = v * v * (3 - 2 * v);
+    const m = (a, b, t) => a + (b - a) * t;
+    return m(m(cell(p(i), j), cell(p(i + 1), j), fu), m(cell(p(i), j + 1), cell(p(i + 1), j + 1), fu), fv);
+  };
+  const heap = (x, y) => {
+    let a = 0, k = 0.5, f = 1;
+    for (let o = 0; o < 4; o++) { a += k * noise(x * 24 * f, y * 5 * f + o * 17, 24 * f); k *= 0.5; f *= 2; }
+    return a;
+  };
+  const px = new Uint8Array(W * H * 4);
+  for (let j = 0; j < H; j++) {
+    const b = ((j + 0.5) / H * 2 - 1) * 30;
+    for (let i = 0; i < W; i++) {
+      const l = (i + 0.5) / W * 360, dl = Math.min(l, 360 - l);          // degrees from the centre
+      const core = Math.exp(-((dl / 38) ** 2)), n = heap(i / W, (j + 0.5) / H);
+      const wide = 7 + 6 * core;
+      let v = Math.exp(-((b / wide) ** 2)) * (0.30 + 0.70 * Math.exp(-dl / 75)) * (0.12 + 2.6 * n * n);
+      const rift = Math.exp(-(((b - 1.5 - (n - 0.5) * 9) / 2.6) ** 2)) * (l < 85 || l > 345 ? 0.75 : 0.28);
+      v *= (1 - rift) * Math.min(1, (30 - Math.abs(b)) / 8);
+      const o = (j * W + i) * 4, c = Math.min(1, v) * 255;
+      px[o] = c * (0.86 + 0.14 * core); px[o + 1] = c * 0.90; px[o + 2] = c * (1 - 0.16 * core); px[o + 3] = 255;
+    }
+  }
+  const map = new THREE.DataTexture(px, W, H);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  // x to the galactic centre, y to longitude ninety, z to the pole.
+  const NL = 96, NB = 10, pos = [], uv = [], index = [];
+  for (let j = 0; j <= NB; j++) for (let i = 0; i <= NL; i++) {
+    const l = i / NL * Math.PI * 2, b = (j / NB * 2 - 1) * SPAN;
+    pos.push(Math.cos(b) * Math.cos(l) * radius, Math.cos(b) * Math.sin(l) * radius, Math.sin(b) * radius);
+    uv.push(i / NL, j / NB);
+    if (i < NL && j < NB) { const a = j * (NL + 1) + i; index.push(a, a + 1, a + NL + 1, a + 1, a + NL + 2, a + NL + 1); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    map, side: THREE.DoubleSide, transparent: true, opacity: 0, fog: false,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  mesh.renderOrder = -60;
+  mesh.frustumCulled = false;
+  mesh.userData = { targetOpacity: 0, body: true };
+  return mesh;
+}
+const GALAXY = { centre: [266.405 / 15, -28.936], pole: [192.8595 / 15, 27.1283] };
+
 /** A billboarded lunar disc whose terminator follows the real phase. */
 function makeMoon(THREE, color) {
   const S = 128;
@@ -268,7 +331,7 @@ function makeMoon(THREE, color) {
   });
   const sprite = new THREE.Sprite(material);
   sprite.scale.set(7, 7, 1);
-  sprite.userData = { targetOpacity: 0, phase: null };
+  sprite.userData = { targetOpacity: 0, phase: null, body: true };
   sprite.frustumCulled = false;
 
   sprite.userData.drawPhase = ({ phase }) => {
@@ -346,7 +409,7 @@ export async function buildSky(themeColor = 0xf5f5f0, amber = 0xf59e0b) {
       vertexColors: true,   // the star's own colour, not the theme's
     });
     const p = new THREE.Points(geo, mat);
-    p.userData = { indices: idx, targetOpacity: BINS[b].opacity };
+    p.userData = { indices: idx, targetOpacity: BINS[b].opacity, body: true };
     p.frustumCulled = false;
     group.add(p);
     return p;
@@ -393,6 +456,41 @@ export async function buildSky(themeColor = 0xf5f5f0, amber = 0xf59e0b) {
   const moon = makeMoon(THREE, themeColor);
   group.add(moon);
 
+  const milky = makeMilkyWay(THREE, R * 1.02);
+  group.add(milky);
+
+  // The planets: steady, brighter than any star near them, and named,
+  // because they are what somebody actually finds first.
+  const planetGeo = new THREE.BufferGeometry();
+  planetGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PLANETS.length * 3), 3));
+  const tint = { Mercury: [1, .93, .86], Venus: [1, .99, .94], Mars: [1, .62, .42], Jupiter: [1, .95, .85], Saturn: [1, .90, .70] };
+  planetGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PLANETS.flatMap((n) => tint[n])), 3));
+  const planets = new THREE.Points(planetGeo, new THREE.PointsMaterial({
+    fog: false, size: 26, map: starSprite(THREE), alphaTest: 0.01, vertexColors: true,
+    blending: THREE.AdditiveBlending, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false,
+  }));
+  planets.userData = { targetOpacity: 0, body: true };
+  planets.frustumCulled = false;
+  group.add(planets);
+  const planetNames = PLANETS.map((n) => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const g = c.getContext('2d');
+    g.font = '500 28px "JetBrains Mono", monospace';
+    g.textAlign = 'center'; g.fillStyle = '#e6edf3';
+    g.fillText(n.toUpperCase(), 128, 42);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    s.center.set(0.5, 1.15);
+    s.scale.set(48, 12, 1);
+    s.frustumCulled = false;
+    s.userData = { targetOpacity: 0 };
+    group.add(s);
+    return s;
+  });
+  const planetNow = [];
+
   // The folly ring — a hairline circle around the one marked star.
   const ringGeo = new THREE.BufferGeometry().setFromPoints(
     Array.from({ length: 49 }, (_, i) => {
@@ -427,7 +525,7 @@ export async function buildSky(themeColor = 0xf5f5f0, amber = 0xf59e0b) {
   // Recompute every position for a given place and instant. Cheap enough
   // to call on a timer; pointless to call per frame, since the sky turns
   // a quarter of a degree per minute.
-  function update(date, site) {
+  function update(date, site, chart = false) {
     const write = (obj, list) => {
       const arr = obj.geometry.attributes.position.array;
       for (let n = 0; n < list.length; n++) {
@@ -516,10 +614,30 @@ export async function buildSky(themeColor = 0xf5f5f0, amber = 0xf59e0b) {
     // showed every constellation at noon; the world now shows the sky a
     // person at this location and instant can actually see.
     const visibility = visibilityFor(sunAlt, moonAlt, phase.illumination);
-    const starVisibility = visibility.stars;
+    // The chart shows what is up there, whether or not the Sun lets you see it.
+    const starVisibility = chart ? Math.max(0.9, visibility.stars) : visibility.stars;
     points.forEach((p, i) => {
       p.userData.targetOpacity = BINS[i].opacity * starVisibility;
     });
+    PLANETS.forEach((name, i) => {
+      const p = planetPosition(name, date);
+      const { alt, az } = altAz(p.raHours, p.decDeg, site.lat, site.lon, date);
+      const v = altAzToVec(alt, az, R * 0.985);
+      v.toArray(planetGeo.attributes.position.array, i * 3);
+      planetNames[i].position.copy(v);
+      planetNames[i].userData.targetOpacity = alt > 0 ? 0.8 * starVisibility : 0;
+      planetNow[i] = { name, mag: p.mag, alt, dir: v.clone().normalize() };
+    });
+    planetGeo.attributes.position.needsUpdate = true;
+    planets.userData.targetOpacity = starVisibility;
+
+    const at = ([ra, dec]) => { const h = altAz(ra, dec, site.lat, site.lon, date); return altAzToVec(h.alt, h.az, 1); };
+    const gx = at(GALAXY.centre), gz = at(GALAXY.pole);
+    milky.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(gx, new THREE.Vector3().crossVectors(gz, gx), gz));
+    // A bright Moon puts it out, as it does.
+    milky.userData.targetOpacity = 0.62 * starVisibility *
+      (moonAlt > 0 && !chart ? 1 - 0.8 * phase.illumination : 1);
+
     figures.userData.targetOpacity = 0.18 * starVisibility;
     sun.userData.targetOpacity = visibility.sun;
     moon.userData.targetOpacity = visibility.moon;
@@ -533,12 +651,24 @@ export async function buildSky(themeColor = 0xf5f5f0, amber = 0xf59e0b) {
     }
   }
 
-  return { group, update, points, figures, sun, moon, follyRing, horizon, R };
+  /** The nearest thing in the sky. A finger's width off a planet is still the planet. */
+  function nearest(dir, site, date, maxDeg) {
+    let best = null, dot = Math.cos(maxDeg * D2R);
+    for (const p of planetNow) {
+      const d = p.dir.dot(dir);
+      if (p.alt > 0 && d > dot) { best = p; dot = d; }
+    }
+    if (best && dot > Math.cos(1.2 * D2R)) return best;
+    const star = nearestStar(dir, site, date, maxDeg);
+    return star && star.dot > dot ? star : best;
+  }
+
+  return { group, update, nearest, points, planets, planetNames, milky, figures, sun, moon, follyRing, horizon, R };
 }
 
 // Every fadeable piece, for the room's existing fade machinery.
 export const fadeTargets = (sky) =>
-  [...sky.points, sky.figures, sky.sun, sky.moon, sky.follyRing, sky.horizon];
+  [...sky.points, sky.milky, sky.planets, ...sky.planetNames, sky.figures, sky.sun, sky.moon, sky.follyRing, sky.horizon];
 
 // Which figure a star belongs to, if any. Built from the resolved lines
 // so it cannot drift from what is actually drawn on the dome.
@@ -578,5 +708,5 @@ export function nearestStar(dir, site, date, maxDeg = 4) {
     if (d > bestDot) { bestDot = d; best = i; }
   }
   if (best < 0) return null;
-  return { index: best, name: NAME[best], mag: MAG[best] };
+  return { index: best, name: NAME[best], mag: MAG[best], dot: bestDot };
 }

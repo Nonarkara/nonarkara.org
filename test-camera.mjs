@@ -28,8 +28,8 @@ assert.equal(clampPitch(-2.0), -1.42, 'Pitch < -1.42 must clamp to -1.42');
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
 assert.equal((app.match(/camera\.rotation\.set\(/g) || []).length, 1,
   'the frame loop must have exactly one direct camera rotation writer');
-assert(app.includes('eff = LOOK.tick(dtLook);') &&
-  app.includes('camera.rotation.set(eff.pitch, eff.yaw, 0);'),
-  'the sole writer must consume the selected walking or driving view');
+assert(app.includes('eff = held || LOOK.tick(dtLook);') &&
+  app.includes('camera.rotation.set(eff.pitch, eff.yaw, driving ? 0 : SKYVIEW.roll);'),
+  'the sole writer must consume the selected walking, driving or sky view');
 
 console.log('camera: all checks passed · one runtime writer · YXZ · short path · pitch clamp');

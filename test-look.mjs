@@ -68,21 +68,9 @@ const deg = r => r * 180 / Math.PI;
   assert(Math.abs(a.yaw - b.yaw) < 0.01, '120Hz must not turn twice as fast');
 }
 
-// ── Gyro is an offset, never a writer ─────────────────────────
-{
-  const l = new Look();
-  l.addDelta(0.4, 0.2);
-  l.gyroPitch = 0.3;
-  const eff = l.tick(1 / 60);
-  assert(Math.abs(eff.pitch - 0.5) < 1e-9, 'gyro adds on top');
-  assert(Math.abs(l.pitch - 0.2) < 1e-9, 'but never touches the state itself');
-}
-
 // ── Temporary camera ownership hands back without a snap ───────
 {
   const l = new Look();
-  l.gyroYaw = 0.12;
-  l.gyroPitch = -0.08;
   l.adopt(1.4, -0.25);
   const eff = l.tick(1 / 60);
   assert(Math.abs(eff.yaw - 1.4) < 1e-9, 'adopted yaw is the same view next frame');

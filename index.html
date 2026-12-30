@@ -195,7 +195,7 @@
     if (new URLSearchParams(location.search).get('desk') !== 'light') ask(`
       app vendor-three-0.160.0 focus-ui focus-session desk-actions discover pavilion
       bake-shade pool interiors glasshouse savoye farnsworth fallingwater walk look daylight
-      world yard drive autopilot vision props rng cv-overlay side-cam crt arcade
+      world yard drive autopilot vision props rng cv-overlay side-cam skyview crt arcade
       balls exhibit poems starlore render-quality world-lighting water sun-study
       desk-signals smaciti quiet
     `, 'low');
@@ -312,6 +312,12 @@
     <!-- What the thing you just tapped actually means: how to find it,
          who drew it and why, and one true fact with a number in it. -->
     <div class="sky-lore" id="sky-lore" aria-live="polite"></div>
+    <!-- Touch devices only. Off: the joystick. On: the device itself is the
+         window, and the stars on the glass cover the ones behind it. -->
+    <div class="sky-window">
+      <p class="sky-note" id="sky-note" aria-live="polite"></p>
+      <button class="sky-track" id="sky-track" type="button" aria-pressed="false" data-i18n="sky_track">match the real sky</button>
+    </div>
     <button class="sky-exit" id="sky-exit" aria-label="Return to the room">
       <span aria-hidden="true">▼</span>
       <span data-i18n="sky_exit">BACK DOWN</span>
@@ -444,12 +450,6 @@
       <span class="hud-chip-glyph" aria-hidden="true">⇱</span>
       <span class="hud-chip-label" data-i18n="walk">WALK</span>
     </button>
-    <!-- The escape hatch for the phone's idea of level. Only appears on
-         a device that actually has motion sensors. -->
-    <button id="level-chip" class="hud-chip level-chip" aria-label="Set this phone position as level">
-      <span class="hud-chip-glyph" aria-hidden="true">⊕</span>
-      <span class="hud-chip-label">LEVEL</span>
-    </button>
     <!-- Appears only when you are standing next to the truck or in it. -->
     <button id="drive-chip" class="hud-chip drive-chip" aria-label="Drive the Cybertruck">
       <span class="hud-chip-glyph" aria-hidden="true">▮</span>
@@ -530,12 +530,6 @@
   </section>
 
   <div class="discover-toast" id="discover-toast" aria-live="polite"></div>
-
-  <!-- Tilt-to-look hint (gyro-capable phones only, auto-fades) -->
-  <div class="tilt-hint" id="tilt-hint" aria-hidden="true">
-    <span class="tilt-hint-glyph" aria-hidden="true">↻</span>
-    <span class="tilt-hint-label">TILT PHONE TO LOOK AROUND</span>
-  </div>
 
   <!-- Intent line: TODAY · what are you working on -->
   <button class="intent-line" id="intent-line" aria-label="Set today's intent">

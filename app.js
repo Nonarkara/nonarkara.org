@@ -10,6 +10,7 @@ import { buildSavoye, PLAN as SAVOYE_PLAN, paint as paintSavoye } from './savoye
 import { buildFarnsworth, PLAN as FARN_PLAN, paint as paintFarn } from './farnsworth.js';
 import { buildFallingwater, PLAN as FALL_PLAN, paint as paintFall } from './fallingwater.js';
 import { Walk, attachStick } from './walk.js';
+import { SkyView } from './skyview.js';
 import { Look, damp, dampingFactor, overheadBlend, underfootBlend } from './look.js';
 import { sunAltitude, paletteFor, fetchWeather, makeRain } from './daylight.js';
 import {
@@ -626,7 +627,14 @@ const HAS_ROOM = (() => {
 // 4.79 (2026-12-29) dark-desk labels stay readable during Bangkok daytime:
 //                  room-light .meta ink flip now stays inside data-view="room".
 //                  Cleared the resolved type-scale backlog entry.
-const NON_VERSION = '4.79';
+// 4.80 (2026-12-31) the iPad report. Tilt had been steering the room, and a
+//                  tablet on its side had no joystick. Now two sticks walk and
+//                  look, on every touch screen, and the tilt does nothing until
+//                  you look up and switch the sky view on: then the glass is a
+//                  window and each star covers the real one. It had been upside
+//                  down. The planets and the Milky Way are up there too, and a
+//                  tablet draws the world at its full sharpness.
+const NON_VERSION = '4.80';
 window.NON_VERSION = NON_VERSION;
 // The build identity. 'dev' locally; ship.sh stamps the git short hash
 // into the deployed copy. Exists because version numbers are typed by
@@ -792,6 +800,10 @@ camera.rotation.order = 'YXZ';
 // result was a view that lagged, snapped back, and hijacked itself.
 const LOOK = new Look();
 window.__look = LOOK;
+// The device's own attitude, only ever used while the sky view is switched on.
+const SKYVIEW = new SkyView();
+const SKY_LIFT = 14;                    // metres: clear of the roofs, still among the hills
+window.__skyView = SKYVIEW;
 const aimLook = (yaw, pitch, k) => {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   LOOK.aimAt(yaw, pitch, reduce ? 1 : k);
@@ -1648,6 +1660,8 @@ function scoreBall(b, now, target) {
 
 function enterTruck() {
   if (DRIVE.active) return;
+  stopSkyView();
+  LOOK.cancelAim();
   window.__cancelTravel?.();
   endDolly();
   // A held ball stays with the person, not attached to the chase camera.
@@ -1662,7 +1676,7 @@ function enterTruck() {
   document.body.dataset.holding = '0';
   DRIVE.active = true;
   // The walker stays ENABLED but frozen. On a phone the thumbstick only
-  // exists while walking is on (`.walk-stick.in`), so disabling the
+  // exists while walking is on (the stick turns it on), so disabling the
   // walker to drive removed the only control a phone has — the truck was
   // enterable and then undrivable, which is exactly what was reported.
   // walk.update() is simply never called while driving; the stick's
@@ -1677,7 +1691,8 @@ function enterTruck() {
   if (lbl) lbl.textContent = 'STEP OUT';
   document.body.classList.toggle('seat-view', DRIVE.mode === 'seat');
   window.__driveChips?.sync();
-  yardToast('DRIVE · W/S THROTTLE · A/D STEER · V CAMERAS · P AUTOPILOT · C VIEW', 5200);
+  if (IS_TOUCH) labelStick('stick_drive');
+  yardToast(IS_TOUCH ? 'THE STICK DRIVES · UP TO GO, SIDEWAYS TO STEER' : 'DRIVE · W/S THROTTLE · A/D STEER · V CAMERAS · P AUTOPILOT · C VIEW', 5200);
 }
 function exitTruck() {
   if (!DRIVE.active) return;
@@ -1698,6 +1713,7 @@ function exitTruck() {
   WALK.stick = null;
   WALK.teleport(s.x, s.z);
   document.body.classList.remove('driving');
+  if (IS_TOUCH) labelStick('stick_walk');
   document.body.dataset.driving = '0';
   const lbl = document.getElementById('drive-chip-label');
   if (lbl) lbl.textContent = 'DRIVE';
@@ -1848,10 +1864,6 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'c') { e.preventDefault(); toggleSeat(); }
 });
 window.__driveChips = { toggleCv, toggleAutopilot, toggleSeat, sync: syncDriveChips };
-document.getElementById('level-chip')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  recentreGyro();
-});
 // Space shoots, because it always has.
 window.addEventListener('keydown', (e) => {
   if (e.code !== 'Space' && e.key !== ' ') return;
@@ -1866,7 +1878,6 @@ window.addEventListener('keydown', (e) => {
 setInterval(() => {
   if (document.body.dataset.view !== 'room') return;
   document.body.dataset.nearTruck = (DRIVE.active || nearTruck()) ? '1' : '0';
-  document.body.dataset.gyro = gyroEnabled ? '1' : '0';
 }, 250);
 
 // ── Interactables registry (declared above the yard block) ──
@@ -3685,141 +3696,6 @@ const mouse = new THREE.Vector2();
 const target = { x: 0, y: 0 };
 let hovered = null;
 
-// ─── Gyroscope tilt control ──────────────────────────────
-// On a phone, holding the device in front of your face and
-// tilting it should tilt the room. Saves the thumb. iOS 13+
-// requires explicit permission via a user-gesture handler;
-// Android Chrome works without permission.
-//
-// We low-pass filter the raw orientation so a hand tremor
-// doesn't shake the camera. Output goes into target.x/.y the
-// same channel as mouse parallax and touch drag, so all three
-// input modes blend naturally.
-let gyroEnabled = false;
-let gyroAvailable = (typeof DeviceOrientationEvent !== 'undefined');
-let gyroNeedsPermission = gyroAvailable && typeof DeviceOrientationEvent.requestPermission === 'function';
-let gyroSmoothX = 0, gyroSmoothY = 0;        // radians, smoothed
-function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-/**
- * THE HOLD — where "level" is, and why this was broken.
- *
- * Reported on a real phone: "I have to put the phone parallel to the
- * floor to navigate, otherwise I'm looking at the sky or the floor."
- * That is the signature of a neutral captured at the wrong instant. The
- * old code took the FIRST orientation sample as zero — and that sample
- * arrives the moment permission is granted, which is while the phone is
- * still on a table, or moving in your hand as you tap. Calibrate to a
- * flat phone and every natural hold (beta ≈ 60–80°) reads as a 70° tilt
- * upward: you are staring at the zenith and nothing you do fixes it,
- * because nothing ever re-zeroed.
- *
- * So: the neutral is NOT whatever happened first. It is the angle people
- * actually hold a phone at — 72° — and it only moves when the visitor
- * asks (the RECENTRE chip, or a two-finger tap), or when a first sample
- * arrives that is plausibly a hold rather than a table.
- *
- * The gyro is also demoted to what it should always have been: a window
- * shift of at most ±40°, not an authority that can pin the camera at
- * the sky. The thumb still owns the frame (look.js rule 3).
- */
-const GYRO_HOLD_DEG = 72;        // how a phone is actually held
-const GYRO_GAIN = 0.85;          // slightly under 1:1 — calmer, still a window
-const GYRO_MAX_DEG = 40;         // the gyro can never dominate the look
-const GYRO_DEADZONE_DEG = 2.5;   // a walking hand jitters; ignore that much
-let gyroBetaZero = GYRO_HOLD_DEG;
-let gyroCalibrated = false;
-
-/**
- * Device attitude → additive look offsets, in radians. Absolute and
- * shared-convention with pitchFromBeta: tip the phone down and you look
- * down, hold it naturally and you are at the horizon.
- * Exported shape kept pure so test-gyro.mjs can check the physics.
- */
-function gyroOffsets(beta, gamma, screenAngle, zeroDeg) {
-  // Which axis is "front-back" depends on how the screen is rotated.
-  let pitchAxis = beta, rollAxis = gamma;
-  if (screenAngle === 90) { pitchAxis = -gamma; rollAxis = beta; }
-  else if (screenAngle === -90 || screenAngle === 270) { pitchAxis = gamma; rollAxis = -beta; }
-  let dPitch = zeroDeg - pitchAxis;                 // + = looking up
-  dPitch = Math.abs(dPitch) < GYRO_DEADZONE_DEG ? 0
-    : dPitch - Math.sign(dPitch) * GYRO_DEADZONE_DEG;
-  // Inside the window the gyro stays a gentle offset that can never own
-  // the frame. BEYOND it, a decisive tilt keeps going at reduced gain —
-  // raise the phone to the sky and the sky actually arrives (the
-  // planetarium engages past ~45° and its absolute tracking takes over);
-  // point it at the floor and the ground opens. The 72° neutral and the
-  // recentre chip still guard against a miscalibrated hold pinning the
-  // view, because a natural hold never leaves the window at all.
-  const raw = dPitch * GYRO_GAIN;
-  let pitchDeg = raw;
-  if (Math.abs(raw) > GYRO_MAX_DEG) {
-    pitchDeg = Math.sign(raw) * Math.min(GYRO_MAX_DEG + (Math.abs(raw) - GYRO_MAX_DEG) * 0.8, 85);
-  }
-  const pitch = pitchDeg * Math.PI / 180;
-  // Roll nudges yaw a little — leaning the phone peeks around, it does
-  // not turn you. Turning is the joystick's job.
-  const yaw = clamp(rollAxis / 35, -1, 1) * 0.42;
-  return { pitch, yaw };
-}
-window.__gyroOffsets = gyroOffsets;   // verification handle
-
-let gyroLastBeta = GYRO_HOLD_DEG;
-function onDeviceOrientation(e) {
-  if (!gyroEnabled) return;
-  const gamma = e.gamma || 0;
-  const beta  = e.beta  || 0;
-  const screenAngle = (screen.orientation && screen.orientation.angle) || 0;
-  gyroLastBeta = (screenAngle === 90) ? -gamma
-    : (screenAngle === -90 || screenAngle === 270) ? gamma : beta;
-  // A first sample only earns the right to set neutral if it looks like
-  // a hand holding a phone. 5° is a table; 150° is a pocket.
-  if (!gyroCalibrated) {
-    gyroCalibrated = true;
-    if (gyroLastBeta > 30 && gyroLastBeta < 110) gyroBetaZero = gyroLastBeta;
-  }
-  const o = gyroOffsets(beta, gamma, screenAngle, gyroBetaZero);
-  // Exponential moving average — kills hand tremor.
-  gyroSmoothX += (o.yaw - gyroSmoothX) * 0.18;
-  gyroSmoothY += (o.pitch - gyroSmoothY) * 0.18;
-}
-
-/** The escape hatch: whatever you are holding right now is level. */
-function recentreGyro() {
-  if (gyroLastBeta > 5 && gyroLastBeta < 150) gyroBetaZero = gyroLastBeta;
-  else gyroBetaZero = GYRO_HOLD_DEG;
-  gyroSmoothX = 0; gyroSmoothY = 0;
-  try { LOOK.pitch = 0; LOOK.cancelAim(); } catch (_) {}
-  const el = document.getElementById('discover-toast');
-  if (el) {
-    el.textContent = 'LEVEL SET · THIS IS YOUR HORIZON';
-    el.classList.add('in');
-    clearTimeout(recentreGyro._t);
-    recentreGyro._t = setTimeout(() => el.classList.remove('in'), 2000);
-  }
-}
-window.__recentreGyro = recentreGyro;
-
-async function enableGyro() {
-  if (!gyroAvailable) return;
-  if (gyroEnabled) return;
-  if (gyroNeedsPermission) {
-    try {
-      const p = await DeviceOrientationEvent.requestPermission();
-      if (p !== 'granted') return;
-    } catch (_) { return; }
-  }
-  window.addEventListener('deviceorientation', onDeviceOrientation, true);
-  gyroEnabled = true;
-  gyroCalibrated = false;
-}
-function disableGyro() {
-  if (!gyroEnabled) return;
-  window.removeEventListener('deviceorientation', onDeviceOrientation, true);
-  gyroEnabled = false;
-  gyroSmoothX = 0; gyroSmoothY = 0;
-}
-
 // ── Mouse: position-based parallax (subtle, hover camera) ──
 function onMouseMove(e) {
   mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -3901,7 +3777,13 @@ function onTouchMove(e) {
   const ddy = t.clientY - touchAnchor.lastY;
   touchAnchor.lastX = t.clientX;
   touchAnchor.lastY = t.clientY;
-  LOOK.addDelta(-(ddx / window.innerWidth) * 1.22, (ddy / window.innerHeight) * 1.05);
+  // On a tablet or phone the joysticks own the view and a finger on the
+  // picture only taps. In the sky view it slides north, to line a star up.
+  if (SKYVIEW.active) {
+    if (e.touches.length === 1) SKYVIEW.nudge(ddx * camera.fov * Math.PI / 180 / window.innerHeight / Math.max(0.3, Math.cos(camera.rotation.x)));
+  } else if (!IS_TOUCH) {
+    LOOK.addDelta(-(ddx / window.innerWidth) * 1.22, (ddy / window.innerHeight) * 1.05);
+  }
   // Update mouse for ongoing raycast (so the city/tv they're sliding over highlights)
   mouse.x = (t.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(t.clientY / window.innerHeight) * 2 + 1;
@@ -4975,12 +4857,6 @@ if (window.__lastStatusData) paintPlanStatusInRoom(window.__lastStatusData);
 const viewToggleBtn = document.getElementById('view-toggle');
 const planRoomBtn   = document.getElementById('plan-room');
 if (planRoomBtn)   planRoomBtn.addEventListener('click', () => {
-  // iOS needs the gyro permission request inside a user gesture.
-  // Chain the tilt hint after permission lands — only show on phones
-  // that actually granted gyro access (skip silently on desktop).
-  enableGyro()
-    .then(() => { if (gyroEnabled) showTiltHint(); })
-    .catch(() => {});
   (window.setView || setView)('room');
 });
 if (viewToggleBtn) viewToggleBtn.addEventListener('click', () => setView('plan'));
@@ -5006,7 +4882,7 @@ if (hudMusicEl) hudMusicEl.addEventListener('click', () => { try { openMusicModa
 const hudFrameEl = document.getElementById('hud-frame');
 if (hudFrameEl) hudFrameEl.addEventListener('click', () => { try { openFrame(); } catch (_) {} });
 
-// ── Room HUD: live --:--:-- clock + FOCUS chip + one-shot tilt hint ──
+// ── Room HUD: live --:--:-- clock + FOCUS chip ──
 // Channeling the monitoring-console vibe of nonarkara.github.io/dr-non-operating-systems.
 const hudClockEl = document.getElementById('hud-clock');
 function tickHudClock() {
@@ -5018,17 +4894,6 @@ function tickHudClock() {
 }
 tickHudClock();
 setInterval(() => { if (!document.hidden) tickHudClock(); }, 1000);
-
-// Tilt hint: fires once per page load, ~1s in, fades out ~4s later.
-let tiltHintShown = false;
-function showTiltHint() {
-  if (tiltHintShown) return;
-  tiltHintShown = true;
-  const el = document.getElementById('tilt-hint');
-  if (!el) return;
-  setTimeout(() => el.classList.add('show'), 800);
-  setTimeout(() => el.classList.remove('show'), 4800);
-}
 
 // ── Deep-work OS layer: intent + focus-minutes-today + keyboard shortcuts ──
 const _pad2 = (n) => (n < 10 ? '0' + n : '' + n);
@@ -5085,7 +4950,6 @@ document.addEventListener('keydown', (e) => {
     if (inRoom) {
       setView('plan');
     } else {
-      enableGyro().then(() => { if (gyroEnabled) showTiltHint(); }).catch(() => {});
       setView('room');
     }
   } else if (k === 'escape') {
@@ -5688,38 +5552,6 @@ function animate() {
     m.opacity = damp(m.opacity, tgt, 8, dtLook);
   });
 
-  // Camera control: finger drag is the primary input, gyro adds a
-  // gentle offset on top. While actively dragging, gyro fades to 0
-  // so it doesn't fight the finger; on release, gyro eases back in.
-  const gyroTarget = touchAnchor ? 0 : 1;
-  window.__gyroBlend = damp(window.__gyroBlend ?? 0, gyroTarget, 4, dtLook);
-  // Doom rule: the camera is SET from the look state, same frame, no
-  // easing. The old 5%/frame lerp meant the view trailed a third of a
-  // second behind every input — the "swimming". Gyro rides on top as an
-  // additive offset that fades while the finger is down.
-  // Both already carry their own scale and sign from gyroOffsets(); the
-  // old call site re-scaled and re-negated them, which is how a sign
-  // convention gets lost twice in one line.
-  LOOK.gyroYaw   = gyroEnabled ? -gyroSmoothX * window.__gyroBlend : 0;
-  LOOK.gyroPitch = gyroEnabled ?  gyroSmoothY * window.__gyroBlend : 0;
-
-  // In the sky with a compass: ease yaw toward the real heading so the
-  // stars sit where the sky sits. Gentle, so a jittery compass reads
-  // calm and the finger can still win an argument.
-  // window.*, not the module lets: animate's first frame runs during
-  // module evaluation, before those declarations exist — reading them
-  // here is a TDZ ReferenceError that kills the whole module.
-  // The compass corrects the sky's yaw ONLY while no finger or mouse is
-  // on the glass. Correcting during a drag made the view rubber-band
-  // toward north against the hand — the single most "glitchy" feeling
-  // input can produce, because the user is right and loses anyway.
-  if (window.__skyHasMotion && window.__skyHeading != null &&
-      (window.__skyBlend || 0) > 0.25 && !window.__dragActive) {
-    const wantYaw = -window.__skyHeading * Math.PI / 180;
-    LOOK.yaw += Math.atan2(Math.sin(wantYaw - LOOK.yaw), Math.cos(wantYaw - LOOK.yaw))
-      * dampingFactor(5, dtLook);
-  }
-
   // Driving owns the desired chase pose, but this remains the ONE place
   // that writes camera.rotation. Everything else in the loop (falls,
   // pool, daylight, screens) keeps ticking: the world does not freeze
@@ -5736,9 +5568,13 @@ function animate() {
       yardToast('DRIVER SEAT · CHASE BLOCKED', 2200);
     }
   } else {
-    eff = LOOK.tick(dtLook);
+    // The sky view lends the camera to the device; LOOK follows along so
+    // that handing it back is not a jump. The lean eases out on its own.
+    const held = SKYVIEW.tick(dtLook);
+    if (held) LOOK.adopt(held.yaw, held.pitch);
+    eff = held || LOOK.tick(dtLook);
   }
-  camera.rotation.set(eff.pitch, eff.yaw, 0);
+  camera.rotation.set(eff.pitch, eff.yaw, driving ? 0 : SKYVIEW.roll);
 
   // The truck's world. The dog keeps walking whether or not you are
   // driving it — an animal that only exists while you are looking at it
@@ -5766,8 +5602,8 @@ function animate() {
   // The sky and the ground are places, not modes: how much of each you
   // see comes from nothing but where you are looking. Look up — stars.
   // Look down — the map of where you stand. Look back — the room.
-  window.__skyBlend = driving ? 0 : overheadBlend(eff.pitch);
-  window.__groundBlend = driving ? 0 : underfootBlend(eff.pitch);
+  window.__skyBlend = driving ? 0 : SKYVIEW.active ? 1 : overheadBlend(eff.pitch);
+  window.__groundBlend = driving || SKYVIEW.active ? 0 : underfootBlend(eff.pitch);
 
   // Pokemon Go: as the view tilts down, the map zooms in from the city
   // default to lane level — "streets on which we stand." Engages only
@@ -5784,6 +5620,12 @@ function animate() {
     groundNow.tickAutoZoom(dtLook);
   }
 
+  // The real sky needs a real horizon. The sky view stands above the roofs,
+  // so no house hides a low star. Taken off before anything sets the height
+  // and put back after, so it can never add up.
+  camera.position.y -= SKYVIEW.lifted;
+  SKYVIEW.lifted = damp(SKYVIEW.lifted, SKYVIEW.active ? SKY_LIFT : 0, 5, dtLook);
+  if (SKYVIEW.lifted < 0.01 || driving) SKYVIEW.lifted = 0;
   // Walking owns the camera's position when it is on; otherwise the room
   // keeps its slow idle float. Movement is relative to where you are
   // looking, so it reads the yaw the line above just settled.
@@ -5806,6 +5648,7 @@ function animate() {
     const restY = (WALK.floorY || 0) + 1.7;
     camera.position.y = prefersReducedMotion ? restY : (restY + Math.sin(t * 0.4) * 0.015);
   }
+  camera.position.y += SKYVIEW.lifted;
   if (window.__tickWeather) window.__tickWeather();
   if (window.__yard) window.__yard.tick(dtLook);
   if (window.__arcade) window.__arcade.tick(dtLook);
@@ -5907,7 +5750,7 @@ function animate() {
 
   if (DAY_SKY) {
     DAY_SKY.dome.position.copy(camera.position);
-    DAY_SKY.uniforms.room.value = 1 - GROUND_BLEND;
+    DAY_SKY.uniforms.room.value = (1 - GROUND_BLEND) * (1 - SKYVIEW.lifted / SKY_LIFT);
     // Cloud arrives and leaves as weather does, never in one frame.
     const sky = DAY_SKY.uniforms;
     sky.cloud.value = damp(sky.cloud.value, window.__cloudCover || 0, 0.5, dtFrame);
@@ -6559,7 +6402,6 @@ const _worldBg = new THREE.Color(0x05070b);
 const _deepEarth = new THREE.Color(0x070a0f);
 const WORLD_SITE = { lat: 13.7563, lon: 100.5018, label: 'BANGKOK', asked: false };
 let WORLD_STATE = null;
-let SKY_HEADING = null;             // degrees from true north, if the phone knows
 let SKY_YAW = 0;                    // scene yaw actually used
 let SKY_LAST_CALC = 0;
 const SKY_PITCH = 1.32;             // ~76°, so the horizon stays in frame
@@ -6607,7 +6449,7 @@ function ensureSky() {
       window.__skyGroup = sky.group;
       sky.group.visible = false;
       // Behind the hills, in front of the painted air, and in the water.
-      for (const o of [...sky.points, sky.moon]) { o.renderOrder = -50; o.layers.enable(MIRROR_LAYER); }
+      for (const o of [...sky.points, sky.planets, sky.moon]) { o.renderOrder = -50; o.layers.enable(MIRROR_LAYER); }
       scene.add(sky.group);
       SKY = sky;
       SKY.mod = mod;
@@ -6643,21 +6485,23 @@ const worldNow = () => WORLD_CLOCK || new Date();
 
 // The sky turns a quarter of a degree per minute. Recomputing every
 // frame would be 152 stars of arithmetic to move them less than a pixel.
+// The sun dial may move the estate's hour. It cannot move the real sky's.
+const skyNow = () => (SKYVIEW.active ? new Date() : worldNow());
+
 function recalcSky(force) {
   if (!SKY) return;
   const now = Date.now();
   if (!force && now - SKY_LAST_CALC < 10_000) return;
   SKY_LAST_CALC = now;
-  const d = worldNow();
-  SKY.update(d, WORLD_SITE);
+  const d = skyNow();
+  SKY.update(d, WORLD_SITE, SKYVIEW.active);
   const place = document.getElementById('sky-place');
   const time  = document.getElementById('sky-time');
   if (place) place.textContent = `${t('sky_over')} ${WORLD_SITE.label}`;
   if (time) {
     const lunar = moonPhase(d);
     time.textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-      + ` · ${lunar.label} ${Math.round(lunar.illumination * 100)}%`
-      + (SKY_HEADING != null ? ` · ${cardinal(SKY_HEADING)} ${Math.round(SKY_HEADING)}°` : '');
+      + ` · ${lunar.label} ${Math.round(lunar.illumination * 100)}%`;
   }
 }
 
@@ -6725,10 +6569,9 @@ function enterSky() {
   if (!skyAvailable()) return;
   aimLook(LOOK.yaw, 1.15, 0.10);
   ensureSky();
-  try { enableGyro(); } catch (_) {}
 }
 
-function exitSky() { aimLook(LOOK.yaw, 0, 0.10); }
+function exitSky() { stopSkyView(); aimLook(LOOK.yaw, 0, 0.10); }
 
 function toggleSky() { CAMERA_MODE === 'sky' ? exitSky() : enterSky(); }
 
@@ -6913,7 +6756,6 @@ async function initGround() {
 function enterGround() {
   if (!GROUND) return;
   aimLook(LOOK.yaw, -1.36, 0.10);
-  try { enableGyro(); } catch (_) {}
 }
 
 function exitGround() { aimLook(LOOK.yaw, 0, 0.10); }
@@ -6925,56 +6767,85 @@ document.getElementById('ground-exit')?.addEventListener('click', exitGround);
 skyHint?.addEventListener('click', enterSky);
 document.getElementById('sky-exit')?.addEventListener('click', exitSky);
 
-// Compass. On iOS webkitCompassHeading rides the same permission grant
-// the room's gyro already asks for; on Android the absolute event
-// carries it in alpha, measured the other way round.
-let SKY_HAS_MOTION = false;
-let DEVICE_PITCH = null;            // radians: +up, 0 = horizon, -down
+// ── THE SKY VIEW ────────────────────────────────────────────
+//
+// Off, the sky is looked at with the joystick like everything else. On, the
+// device is a window: what is drawn is what is behind the glass. The motion
+// sensors are asked for, listened to and let go of here and nowhere else.
+const skyTrack = document.getElementById('sky-track');
+const skyNote = document.getElementById('sky-note');
+const screenAngle = () => window.orientation ?? screen.orientation?.angle ?? 0;
+const onAttitude = (e) => { if (SKYVIEW.read(e, screenAngle(), LOOK.yaw)) SKYVIEW.heard?.(); };
+const MOTION = ['deviceorientationabsolute', 'deviceorientation'];
 
-/**
- * The phone's actual pitch, absolute — not relative to however you were
- * holding it when you started.
- *
- * DeviceOrientation beta is 0 when the phone lies flat face-up and 90
- * when you hold it upright in front of you. So looking-up angle is
- * (90 - beta): flat means you are pointing at the zenith, upright means
- * you are pointing at the horizon.
- *
- * This is the difference between a planetarium and a picture of one. The
- * sky used to sit at a FIXED 76° whatever you did, so holding the phone
- * normally showed you the zenith — which reads exactly as lying on your
- * back on the floor. Now the sky is where the sky is: lift the phone and
- * the stars are behind the screen, lower it and the horizon comes down,
- * keep going and you are looking at the map under your feet.
- */
-function pitchFromBeta(beta, gamma) {
-  const screenAngle = (screen.orientation && screen.orientation.angle) || 0;
-  let b = beta;
-  // Landscape: the phone's front-back axis is gamma, not beta.
-  if (screenAngle === 90) b = -gamma;
-  else if (screenAngle === -90 || screenAngle === 270) b = gamma;
-  const deg = 90 - b;                       // 0 = horizon, +90 = zenith
-  return Math.max(-85, Math.min(89, deg)) * Math.PI / 180;
+function saySky(key) {
+  if (!skyNote) return;
+  skyNote.dataset.i18n = key;
+  skyNote.textContent = key ? t(key) : '';
 }
 
-function onCompass(e) {
-  if (e && typeof e.beta === 'number' && e.beta !== null) {
-    SKY_HAS_MOTION = true;
-    DEVICE_PITCH = pitchFromBeta(e.beta, e.gamma || 0);
-  }
-  window.__skyHasMotion = SKY_HAS_MOTION;
-  let h = null;
-  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
-  else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha;
-  if (h == null || Number.isNaN(h)) return;
-  const screenAngle = (screen.orientation && screen.orientation.angle) || 0;
-  SKY_HEADING = ((h + screenAngle) % 360 + 360) % 360;
-  window.__skyHeading = SKY_HEADING;
+function stopSkyView() {
+  for (const m of MOTION) window.removeEventListener(m, onAttitude, true);
+  SKYVIEW.heard?.(false);
+  if (!SKYVIEW.active) return;
+  SKYVIEW.stop();
+  document.body.dataset.skyview = 'off';
+  skyTrack.setAttribute('aria-pressed', 'false');
+  skyTrack.dataset.i18n = 'sky_track';
+  skyTrack.textContent = t('sky_track');
+  saySky('');
+  const star = document.getElementById('sky-star');
+  if (star) star.textContent = '';
+  recalcSky(true);
+  // Stay up here with the joystick, wherever the device was pointing.
+  aimLook(LOOK.yaw, Math.max(0.95, Math.min(1.3, LOOK.pitch)), 0.08);
 }
-window.addEventListener('deviceorientation', onCompass, true);
-if ('ondeviceorientationabsolute' in window) {
-  window.addEventListener('deviceorientationabsolute', onCompass, true);
+
+async function startSkyView() {
+  if (SKYVIEW.active || SKYVIEW.heard || CAMERA_MODE !== 'sky') return;
+  let settle;
+  const first = new Promise((r) => { settle = r; });
+  SKYVIEW.heard = (ok = true) => settle(ok);
+  try {
+    if (typeof DeviceOrientationEvent === 'undefined') return saySky('sky_no_sensor');
+    // Safari grants motion only from inside the press itself.
+    if (typeof DeviceOrientationEvent.requestPermission === 'function' &&
+        await DeviceOrientationEvent.requestPermission().catch(() => 'denied') !== 'granted') return saySky('sky_refused');
+    if (CAMERA_MODE !== 'sky' || document.body.dataset.view !== 'room') return;
+    SKYVIEW.reset();
+    for (const m of MOTION) window.addEventListener(m, onAttitude, true);
+    const timer = setTimeout(() => settle(false), 2000);
+    const heard = await first;
+    clearTimeout(timer);
+    if (!heard || CAMERA_MODE !== 'sky' || document.body.dataset.view !== 'room') {
+      for (const m of MOTION) window.removeEventListener(m, onAttitude, true);
+      const here = CAMERA_MODE === 'sky' && document.body.dataset.view === 'room';
+      return saySky(here && !heard ? 'sky_no_sensor' : '');
+    }
+  } finally { SKYVIEW.heard = null; }
+  window.__clearWorldInput?.();
+  SKYVIEW.start(LOOK.yaw, LOOK.pitch);
+  document.body.dataset.skyview = 'on';
+  skyTrack.setAttribute('aria-pressed', 'true');
+  skyTrack.dataset.i18n = 'sky_untrack';
+  skyTrack.textContent = t('sky_untrack');
+  recalcSky(true);
 }
+skyTrack?.addEventListener('click', () => (SKYVIEW.active ? stopSkyView() : startSkyView()));
+
+/** What the middle of the glass is pointing at, four times a second. */
+const _aim = new THREE.Vector3();
+setInterval(() => {
+  if (!SKYVIEW.active || !SKY) return;
+  const say = SKYVIEW.lost ? 'sky_find_north' : sunHorizontal(new Date(), WORLD_SITE.lat, WORLD_SITE.lon).alt > -6 ? 'sky_day' : 'sky_line_up';
+  if (skyNote && skyNote.dataset.i18n !== say) saySky(say);
+  if (performance.now() - SKYVIEW.tappedAt < 4000) return;   // a name just asked for stays
+  camera.getWorldDirection(_aim);
+  const hit = SKY.nearest(_aim, WORLD_SITE, skyNow(), 3);
+  const az = (Math.atan2(_aim.x, -_aim.z) * 180 / Math.PI + 360) % 360;
+  document.getElementById('sky-star').textContent = hit?.name
+    ? hit.name.toUpperCase() : `${cardinal(az)} ${Math.round(az)}° · ${Math.round(Math.asin(_aim.y) * 180 / Math.PI)}°`;
+}, 250);
 
 // The old sky-entry gesture lived here: hold the phone tilted past a
 // threshold for 450ms and a MODE switched. It also read its tilt with
@@ -6993,9 +6864,10 @@ function skyTap(clientX, clientY) {
   raycaster.setFromCamera(ndc, camera);
   // Do not let an invisible daytime catalogue answer taps. If the eye
   // cannot see a star, the interface must not pretend that it did.
-  const hit = (WORLD_STATE?.sun.alt ?? -18) < -4
-    ? SKY.mod.nearestStar(raycaster.ray.direction.clone().normalize(), WORLD_SITE, new Date(), 5)
+  const hit = SKYVIEW.active || (WORLD_STATE?.sun.alt ?? -18) < -4
+    ? SKY.nearest(raycaster.ray.direction.clone().normalize(), WORLD_SITE, skyNow(), 5)
     : null;
+  SKYVIEW.tappedAt = hit ? performance.now() : -1e9;
   const el = document.getElementById('sky-star');
   const panel = document.getElementById('sky-lore');
   if (el) {
@@ -7067,17 +6939,19 @@ function showStars(room) {
  */
 function fadeSky(out, up) {
   for (const o of SKY.mod.fadeTargets(SKY)) {
-    const body = o === SKY.moon || SKY.points.includes(o);
+    const body = o.userData.body;
     o.material.opacity = (o.userData.targetOpacity ?? 0.6) * (body ? out + (1 - out) * up : up);
   }
 }
 
+const _chartNight = new THREE.Color(0x05070b);
 function tickSky(dt = 1 / 60) {
   syncOverheadHud();
   // Restore the astronomical clear colour before either vertical layer
   // modifies it. This also fixes the old "look down, return to black"
   // residue when both blends reached zero on the same frame.
   _bgScratch.copy(_worldBg);
+  _bgScratch.lerp(_chartNight, SKYVIEW.lifted / SKY_LIFT);   // the chart is dark at noon too
   scene.background = _bgScratch;
   const roomLeftByGround = tickGround(dt);
   const want = window.__skyBlend || 0;
@@ -7175,14 +7049,10 @@ window.__sky = {
     // can stand for both — whichever is currently pulling the camera.
     if (GROUND_BLEND > SKY_BLEND) {
       this.blend = GROUND_BLEND;
-      // On a phone, point it where you actually point it. The fixed
-      // angle is the desktop fallback, where there is nothing to point.
-      this.pitch = (SKY_HAS_MOTION && DEVICE_PITCH !== null)
-        ? Math.min(DEVICE_PITCH, -0.15) : GROUND_PITCH;
+      this.pitch = GROUND_PITCH;
     } else {
       this.blend = SKY_BLEND;
-      this.pitch = (SKY_HAS_MOTION && DEVICE_PITCH !== null)
-        ? DEVICE_PITCH : SKY_PITCH;
+      this.pitch = SKY_PITCH;
     }
     this.yaw = SKY_YAW;
     return dim;
@@ -7431,12 +7301,26 @@ setInterval(loadBrainStatus, 5 * 60_000);
 const IS_TOUCH = window.matchMedia?.('(pointer: coarse)').matches
   ?? ('ontouchstart' in window);
 
-let stickEl = null;
-// On a touch device the stick exists from the start — the room's primary
-// control should never be something you have to unlock.
+/**
+ * Two joysticks, and nothing else, move a tablet or a phone through the
+ * world: right thumb walks, left thumb looks. Rate, not position: hold it
+ * over and the view keeps turning, let go and it stops where it is.
+ */
+const LOOK_STICK = { dx: 0, dy: 0 };
+function labelStick(key) {
+  const k = document.querySelector('.walk-stick:not(.look) .walk-stick-knob');
+  if (k) { k.dataset.i18n = key; k.textContent = t(key); }
+}
 if (IS_TOUCH) {
-  stickEl = attachStick(WALK);
-  stickEl.classList.add('in');
+  document.body.classList.add('touch-room');
+  const say = document.getElementById('hint');
+  if (say) { say.dataset.i18n = 'hint_touch'; say.textContent = t('hint_touch'); }
+  attachStick({ label: 'stick_walk', onMove: (dx, dy) => { WALK.stick = dx || dy ? { dx, dy } : null; },
+    onStart: () => {   // touching it is the request to move
+      if (!WALK.enabled) { WALK.enabled = true; WALK.teleport(camera.position.x, camera.position.z); }
+    } });
+  attachStick({ label: 'stick_look', side: 'left', onMove: (dx, dy) => { LOOK_STICK.dx = dx; LOOK_STICK.dy = dy; } });
+  document.querySelectorAll('.walk-stick-knob').forEach((k) => { k.textContent = t(k.dataset.i18n); });
 }
 
 function setWalk(on) {
@@ -7463,8 +7347,6 @@ function setWalk(on) {
         Promise.resolve(cvs.requestPointerLock()).catch(() => {});
       } catch (_) {}
     }
-    if (IS_TOUCH && !stickEl) stickEl = attachStick(WALK);
-    if (stickEl) stickEl.classList.add('in');
     try { window.__discover?.('walk'); } catch (_) {}
   } else {
     WALK.stick = null;
@@ -7663,6 +7545,7 @@ if (WEBGL_OK && SITE.length > 1) {
 // under way finishes on return instead of dropping its passenger halfway.
 window.__clearWorldInput = () => {
   WALK.keys.clear();
+  window.dispatchEvent(new Event('stick-release'));
   WALK.stick = null;
   LOOK.setTurnRate(0);
   mouseDrag = null;
@@ -7671,6 +7554,7 @@ window.__clearWorldInput = () => {
 };
 window.__suspendWorldMechanics = () => {
   WALK.uiSuspended = true;
+  stopSkyView();
   window.__cancelTravel?.();
   endDolly();
   if (DRIVE.active) exitTruck();
@@ -7693,49 +7577,6 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 document.getElementById('walk-btn')?.addEventListener('click', () => setWalk(!WALK.enabled));
-
-// On touch, the joystick is not a walk-mode accessory — it is THE
-// movement control, present whenever you are in the room. One circle
-// for the feet, the rest of the screen for the eyes. The arrow pad it
-// replaces needed four targets and a hold; the stick needs a thumb.
-if (IS_TOUCH) {
-  const syncStick = () => {
-    const inRoom = document.body.dataset.view === 'room';
-    if (inRoom && !stickEl) stickEl = attachStick(WALK);
-    if (stickEl) stickEl.classList.toggle('in', inRoom);
-  };
-  new MutationObserver(syncStick)
-    .observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
-  syncStick();
-
-  // If motion events never arrive after the permission dance — denied,
-  // or hardware without them — the tilt-to-look path is dead, and the
-  // sky needs a door again: two bare chevrons that aim the same
-  // integrator (see index/styles: they are the old LOOK UP/DOWN buttons,
-  // stripped to arrows and shown only in this case).
-  const checkGyro = () => setTimeout(() => {
-    if (!window.__skyHasMotion) document.body.dataset.nogyro = '1';
-  }, 3000);
-  window.addEventListener('touchend', () => { try { enableGyro(); } catch (_) {} checkGyro(); },
-    { once: true, passive: true });
-}
-
-// iOS only grants motion access from a user gesture, and the only place
-// that ever asked was entering the sky. So in the room the gyro was
-// simply off, and holding the phone up did nothing at all. Ask on the
-// first touch in the room instead — one prompt, then the room is a
-// window for the rest of the session.
-if (IS_TOUCH) {
-  const askMotionOnce = () => {
-    window.removeEventListener('touchend', askMotionOnce);
-    if (document.body.dataset.view !== 'room') {
-      window.addEventListener('touchend', askMotionOnce, { once: true, passive: true });
-      return;
-    }
-    try { enableGyro(); } catch (_) {}
-  };
-  window.addEventListener('touchend', askMotionOnce, { once: true, passive: true });
-}
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && WALK.enabled) setWalk(false);
@@ -7815,9 +7656,10 @@ window.addEventListener('keydown', (e) => {
     now = now || performance.now();
     const dt = Math.min((now - lastSpin) / 1000, 0.05);
     lastSpin = now;
-    const t = Math.max(-1, Math.min(1, padTurn + WALK.turnInput()));
+    // Squared, so a small push is a slow, steady pan.
+    const t = Math.max(-1, Math.min(1, padTurn + WALK.turnInput() - LOOK_STICK.dx * Math.abs(LOOK_STICK.dx)));
     LOOK.setTurnRate(t * TURN_RATE);
-    const p = WALK.pitchInput();
+    const p = WALK.pitchInput() - LOOK_STICK.dy * Math.abs(LOOK_STICK.dy);
     if (p) LOOK.addDelta(0, p * PITCH_RATE * dt);
     requestAnimationFrame(spin);
   })();
@@ -7843,21 +7685,23 @@ window.addEventListener('keydown', (e) => {
   };
   window.__resetFov = () => setFov(FOV_HOME);
 
-  const pinchDist = (e) => Math.hypot(
-    e.touches[0].clientX - e.touches[1].clientX,
-    e.touches[0].clientY - e.touches[1].clientY);
+  // Two thumbs on two joysticks are not a pinch.
+  const free = (e) => [...e.touches].filter((f) => !f.target.closest?.('.walk-stick'));
+  const pinchDist = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 
   window.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 2 && !pinching) {   // the transition, once
+    const f = free(e);
+    if (f.length === 2 && !pinching) {   // the transition, once
       pinching = true;
-      pinch0 = pinchDist(e);
+      pinch0 = pinchDist(f);
       fov0 = camera.fov;
     }
   }, { passive: true });
 
   window.addEventListener('touchmove', (e) => {
-    if (!pinching || e.touches.length !== 2) return;
-    const d = pinchDist(e);
+    const f = free(e);
+    if (!pinching || f.length !== 2) return;
+    const d = pinchDist(f);
     if (d < 20 || pinch0 < 20) return;           // ignore degenerate pinches
     if ((window.__groundBlend || 0) > 0.5 && GROUND) {
       // Pinch works the map. Each 30% of spread is one zoom level, and
@@ -7870,7 +7714,7 @@ window.addEventListener('keydown', (e) => {
     setFov(fov0 * (pinch0 / d));
   }, { passive: true });
 
-  const endPinch = (e) => { if (!e.touches || e.touches.length < 2) pinching = false; };
+  const endPinch = (e) => { if (!e.touches || free(e).length < 2) pinching = false; };
   window.addEventListener('touchend', endPinch, { passive: true });
   window.addEventListener('touchcancel', endPinch, { passive: true });
 
@@ -7878,7 +7722,7 @@ window.addEventListener('keydown', (e) => {
   // to normal — the escape hatch the old version simply did not have.
   let lastTap = 0;
   window.addEventListener('touchend', (e) => {
-    if (e.touches.length) return;
+    if (e.touches.length || e.target.closest?.('.walk-stick')) return;
     const now = Date.now();
     if (now - lastTap < 300) window.__resetFov();
     lastTap = now;

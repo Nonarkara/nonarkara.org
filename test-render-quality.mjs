@@ -8,6 +8,10 @@ assert.equal(preferredPixelRatio({ devicePixelRatio: 3, width: 390, height: 844,
   'a memory-constrained phone must not allocate a 3x world');
 assert.equal(preferredPixelRatio({ devicePixelRatio: 2, width: 1440, height: 900, deviceMemory: 8 }), 1.5,
   'very large canvases use a bounded starting buffer');
+assert.equal(preferredPixelRatio({ devicePixelRatio: 2, width: 1180, height: 820, coarsePointer: true }), 2,
+  'a tablet starts at its own sharpness');
+assert.equal(preferredPixelRatio({ devicePixelRatio: 2, width: 1366, height: 1024, coarsePointer: true }), 1.75,
+  'the largest tablet is still bounded');
 
 const renderer = {
   ratio: 1,

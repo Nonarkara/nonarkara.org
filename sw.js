@@ -6,7 +6,7 @@
  * for media; app code and documents revalidate before using offline copies.
  */
 
-const CACHE_VERSION = 'non-2026-12-29-v4.79';
+const CACHE_VERSION = 'non-2026-12-31-v4.80';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // The app's own code. These are always revalidated when online so a
@@ -33,7 +33,7 @@ const CODE = new Set([
   '/world-lighting.js', '/water.js',
   '/sun-study.js',                    // the sun-path chart and the dial
   '/pavilion.js', '/glasshouse.js', '/savoye.js', '/farnsworth.js', '/fallingwater.js', '/bake-shade.js',
-  '/walk.js', '/daylight.js', '/astronomy.js', '/world.js', '/poems.js', '/starlore.js', '/look.js', '/pool.js', '/interiors.js',
+  '/walk.js', '/daylight.js', '/astronomy.js', '/world.js', '/poems.js', '/starlore.js', '/look.js', '/skyview.js', '/pool.js', '/interiors.js',
   '/yard.js', '/drive.js', '/arcade.js', '/exhibit.js', '/balls.js',
   '/glb-lite.js',                    // idle-only static prop loader; not precached
   // The truck's brain (23 Oct 2026). These MUST be here: a module that the
@@ -129,6 +129,7 @@ const ROOM_SHELL = [
   '/poems.js',                      // the wall, one day at a time
   '/starlore.js',                   // what the constellations mean
   '/look.js',                       // the one owner of the camera
+  '/skyview.js',                    // the device as a window on the sky
   '/pool.js',                       // the world, reflected in the water
   '/interiors.js',                  // the furniture that IS the plan
   '/yard.js',                       // paths, pitch, court, the shooting games
